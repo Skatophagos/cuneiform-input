@@ -1,7 +1,8 @@
 # Ṭupšarru — cuneiform IME
 
-Type cuneiform **by reading** (`lugal`, `du3`, `{d}en.lil2`, `KAxME`) or **by wedge count**
-(1 横 horizontal · 2 竖 vertical · 3 撇 oblique / · 4 捺 oblique \ · 5 折 Winkelhaken · 6 any),
+Type cuneiform **by reading** (`lugal`, `du3`, `{d}en.lil2`, `KAxME`), **by wedge count**
+(1 横 horizontal · 2 竖 vertical · 3 撇 oblique / · 4 捺 oblique \ · 5 折 Winkelhaken · 6 any)
+or **by drawing** the wedges on a pad, and **convert** a whole transliterated text into cuneiform line by line,
 in period-specific fonts: Unicode reference (Noto), Old Babylonian (Santakku / SantakkuM),
 Hittite (Ullikummi A, B, C), Neo-Assyrian (Assurbanipal + variants), Neo-Babylonian (Esagil + variants),
 plus Old Persian and Ugaritic. The interface is in English and Chinese.
@@ -20,6 +21,32 @@ To hand the tool to someone as a single file that works offline, run
 | `data/sign_list.csv` | the same data as a flat table: one row per sign/sequence, list numbers (MZL, ABZ, HZL, LAK, KWU …), fonts that draw it, 5-class and 9-class stroke codes (plus arrows) and Gottstein codes per period, period values |
 | `tools/` | the Python scripts that built `data.js` and the assembled fonts (OSL parser, PDF table extractor, the two wedge extractors, the SVG-to-font assembler, the Esagil slot finder, the database assembler, the single-file bundler) |
 | `sources/cuneiform_search.html` | the earlier sign finder this grew out of; the build still takes 191 compounds from it. `cuneiform_search.html` at the top level now only redirects to `index.html` |
+
+## Draw
+The third input mode is a pad. Draw the sign one wedge per stroke: a line for a wedge, in any direction and from
+either end; `<` or a tap for a Winkelhaken. The strokes are paired one-to-one with each glyph's detected wedges
+(kind of wedge, and where its head sits both in the sign's box and among the other heads), and the glyphs are ranked
+by the total cost of the best pairing. It therefore follows the forms of the period's font; a hand that differs from
+the font ranks lower, and so does a glyph in which the extractor missed a wedge.
+
+Self-test only: with strokes generated from the glyphs' own wedges (jittered, one wedge dropped in a third of the
+cases, tails of random length) the right sign comes first in 80–88 % of cases and within the first five in 96–99 %,
+depending on the font. Real handwriting has not been measured and will do worse.
+
+## Convert
+The *Convert* tab takes a transliteration, one tablet line per line of text, and sets it in cuneiform in the font of
+the chosen period, optionally with the transliteration under each line; the result can be copied as Unicode or as
+HTML with font names.
+
+- Each sign is looked up by its value exactly as written (base and index). Nothing is guessed: a value the sign list
+  does not have stays as typed and is marked.
+- Understood: `ú` or `u2`, `{d}` or superscript determinatives, capitals for logograms (`GIŠ.ZÀ.MÍ`) and sign names
+  (`KAxME`, `|A.ENGUR|`), `3(diš)`, bare numbers 1–60, `ak~b` for a variant form; `[ ]` and `< >` (drawn pale),
+  `x`, `…`; `⸢ ⸣ # ? !` are ignored; lines starting with `@` or `&` are headings, `$` notes, `#` skipped.
+- Not handled: numbers above 60, normalised (not sign-by-sign) text, Old Persian and Ugaritic.
+
+What comes out is the transliteration spelled back in the font's standard forms. It is not a facsimile: the hand,
+the spacing and the sign variants of the tablet are not in a transliteration.
 
 ## Published and assembled glyphs
 Everything in `fonts/` is a published font file. Two kinds of glyph are not in those files and were put together
