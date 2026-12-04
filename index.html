@@ -222,6 +222,35 @@ dialog.sheet::backdrop{background:rgba(10,12,16,.45)}
 .prose code{font-family:var(--f-mono);font-size:.85em;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .prose table{border-collapse:collapse;font-size:13.5px;margin:8px 0}
 .prose td,.prose th{border-bottom:1px solid var(--line);padding:5px 10px;text-align:left;vertical-align:top}
+
+/* draw pad */
+.drawwrap{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:flex-start}
+#pad{width:300px;height:300px;max-width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;touch-action:none;cursor:crosshair}
+.drawside{flex:1;min-width:200px}
+/* convert view */
+.cvbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.cvgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;align-items:start}
+@media (max-width:920px){.cvgrid{grid-template-columns:minmax(0,1fr)}}
+#cvIn{width:100%;min-height:360px;resize:vertical;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);color:var(--ink);font-family:var(--f-tr);font-size:16px;line-height:1.6;box-sizing:border-box}
+#cvIn:focus{border-color:var(--accent);outline:none}
+.cvout{background:var(--clay);border:1px solid var(--clay-edge);border-radius:14px;padding:16px 18px;min-height:360px;overflow-x:auto;box-sizing:border-box}
+.cvl{display:grid;grid-template-columns:3em minmax(0,1fr);column-gap:10px;align-items:baseline;margin-bottom:6px}
+.cvl .lab{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.cvl .cun{font-size:30px;line-height:1.5;overflow-wrap:anywhere}
+.cvl .trl{grid-column:2;font-family:var(--f-tr);font-size:13.5px;color:var(--muted);font-style:italic;margin-top:-2px}
+.cvl .cs{cursor:pointer;border-radius:4px}
+.cvl .cs:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.cvl .rs{opacity:.42}
+.cvl .fbk{text-decoration:underline dotted var(--muted);text-underline-offset:6px;text-decoration-thickness:1.5px}
+.cvl .am{box-shadow:inset 0 -2px 0 var(--k4)}
+.cvl .cg{display:inline-block;width:.45em}
+.cvl .cu{font-family:var(--f-tr);font-size:15px;color:var(--carnelian);border:1px solid var(--carnelian);border-radius:5px;padding:0 4px;margin:0 2px;vertical-align:.25em}
+.cvl .cx{color:var(--muted);font-family:var(--f-mono);font-size:18px;padding:0 2px;vertical-align:.15em}
+.cvhead{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:10px 0 6px}
+.cvnote{font-size:12.5px;color:var(--muted);font-style:italic;margin:4px 0 6px 3.6em}
+.cvstat{margin-top:10px;font-size:13px;color:var(--muted)}
+.cvstat b{color:var(--ink);font-weight:600}
+.cvstat .bad,.cvstat .bad b{color:var(--carnelian)}
 </style>
 
 </head>
@@ -231,6 +260,7 @@ dialog.sheet::backdrop{background:rgba(10,12,16,.45)}
     <div class="brand"><span class="mark fNA" aria-hidden="true">𒁾</span><div><h1>Ṭupšarru</h1><small data-i18n="tagline">Cuneiform input by reading or by wedge</small></div></div>
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-view="input" data-i18n="tabInput">Write</button>
+      <button role="tab" aria-selected="false" data-view="convert" data-i18n="tabConvert">Convert</button>
       <button role="tab" aria-selected="false" data-view="list" data-i18n="tabList">Sign list</button>
       <button role="tab" aria-selected="false" data-view="about" data-i18n="tabAbout">How it works</button>
     </nav>
@@ -263,12 +293,22 @@ dialog.sheet::backdrop{background:rgba(10,12,16,.45)}
             <div class="seg" role="group" aria-label="Input mode">
               <button type="button" id="mRead" aria-pressed="true" data-i18n="modeRead">Reading</button>
               <button type="button" id="mStroke" aria-pressed="false" data-i18n="modeStroke">Strokes</button>
+              <button type="button" id="mDraw" aria-pressed="false" data-i18n="modeDraw">Draw</button>
             </div>
             <input id="comp" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Compose">
           </div>
           <div id="strokeArea" hidden>
             <div class="strokeview" id="strokeview"></div>
             <div class="keypad" id="keypad"></div>
+          </div>
+          <div id="drawArea" hidden>
+            <div class="drawwrap">
+              <canvas id="pad" width="300" height="300" aria-label="Drawing pad"></canvas>
+              <div class="drawside">
+                <div class="row" style="gap:6px"><button class="btn" type="button" id="padUndo" data-i18n="padUndo">Undo stroke</button><button class="btn" type="button" id="padClear" data-i18n="padClear">Clear pad</button></div>
+                <div class="strokeview" id="padCode"></div>
+              </div>
+            </div>
           </div>
           <div class="cands" id="cands" role="listbox"></div>
           <div class="candnav" id="candnav"></div>
@@ -309,7 +349,29 @@ dialog.sheet::backdrop{background:rgba(10,12,16,.45)}
       <div class="tblwrap"><table class="list" id="ltable"></table></div>
       <div class="pager" id="lpager"></div>
     </div>
-    <dialog class="sheet" id="sheet"><div id="sheetBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sheetClose" type="button" data-i18n="close">Close</button></div></dialog>
+  </section>
+
+  <dialog class="sheet" id="sheet"><div id="sheetBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sheetClose" type="button" data-i18n="close">Close</button></div></dialog>
+  <section id="view-convert" hidden>
+    <div class="panel">
+      <div class="cvbar">
+        <label class="opt"><span data-i18n="cvPeriod">Period</span> <select class="sm" id="cvVar"></select></label>
+        <label class="opt" id="cvStyleWrap" hidden><span data-i18n="style">Font</span> <select class="sm" id="cvStyle"></select></label>
+        <label class="opt"><input type="checkbox" id="cvInter" checked> <span data-i18n="cvInter">transliteration under each line</span></label>
+        <span class="row" style="margin-left:auto">
+          <span class="toast" id="cvToast" role="status"></span>
+          <button class="btn" type="button" id="cvSample" data-i18n="cvSample">Example</button>
+          <button class="btn primary" type="button" id="cvCopyU" data-i18n="copyU">Copy Unicode</button>
+          <button class="btn" type="button" id="cvCopyH" data-i18n="copyH">Copy with fonts (HTML)</button>
+        </span>
+      </div>
+      <div class="cvgrid">
+        <textarea id="cvIn" spellcheck="false" autocapitalize="off" autocomplete="off" data-i18n-ph="cvPh" aria-label="Transliteration"></textarea>
+        <div class="cvout" id="cvOut" aria-live="polite"></div>
+      </div>
+      <div class="cvstat" id="cvStat"></div>
+      <div class="hint" id="cvHint"></div>
+    </div>
   </section>
 
   <section id="view-about" hidden>
@@ -329,7 +391,7 @@ const hex = ch => ch.codePointAt(0).toString(16).toUpperCase();
 
 /* ------------------------------------------------------------------ i18n */
 const I18N = {
- en:{tagline:'Cuneiform input by reading or by wedge',tabInput:'Write',tabList:'Sign list',tabAbout:'How it works',script:'Script & period',style:'Font',
+ en:{tagline:'Cuneiform input by reading or by wedge',tabInput:'Write',tabConvert:"Convert",modeDraw:"Draw",padUndo:"Undo stroke",padClear:"Clear pad",phDraw:"Draw the sign on the pad below",hintDraw:"Draw the sign one wedge per stroke: a line for a wedge, in any direction and from either end; <b>&lt;</b> or a tap for a Winkelhaken. Order does not matter. Each stroke is redrawn in the colour of the wedge it was read as, and the candidates update after every stroke. <kbd>Enter</kbd> or a click picks a sign.",cvPeriod:"Period",cvInter:"transliteration under each line",cvSample:"Example",cvPh:"Paste a transliteration, one tablet line per line of text.\n\n1. e-nu-ma e-liš la na-bu-ú šá-ma-mu\n2. šap-liš am-ma-tum šu-ma la zak-rat",cvHint:"Signs are looked up by value exactly as written: <code>ú</code> or <code>u2</code> for the index, <code>{d}</code> or a superscript for determinatives, capitals for logograms (<code>GIŠ.ZÀ.MÍ</code>) and sign names (<code>KAxME</code>), bare numbers 1–60 as numerals, <code>ak~b</code> for a variant form. <code>[ ]</code> and <code>&lt; &gt;</code> mark restored signs (drawn pale), <code>x</code> a broken sign, <code>…</code> a gap; <code>⸢ ⸣ # ? !</code> are ignored. Lines starting with <code>@</code> or <code>&amp;</code> (or Obv. / Rev.) become headings, <code>$</code> a note, <code>#</code> is skipped. A value the sign list does not have stays as typed, in red: nothing is guessed. Click a sign for its card.",cvEmpty:"The cuneiform appears here, line for line.",cvBroken:"broken sign",cvNoSign:"no sign with this value or name",cvNoNum:"numbers above 60 are not converted; write them sign by sign",cvRestored:"restored",cvNoVar:"no such variant form in this font",cvAlso:"also:",tabList:'Sign list',tabAbout:'How it works',script:'Script & period',style:'Font',
   copyU:'Copy Unicode',copyT:'Copy transliteration',copyH:'Copy with fonts (HTML)',clear:'Clear',optSpace:'word spaces in Unicode',optAsm:'Include glyphs assembled from SVG exports (Neo-Assyrian variants ~b…~f, signs the published fonts lack)',modeRead:'Reading',modeStroke:'Strokes',
   copied:'Copied',cleared:'Cleared',undo:'Undo',
   phRead:'Type a value: lugal, du3, sza, ha-al, {d}, KAxME…',phStroke:'Type wedges: 1 horizontal · 2 vertical · 3 oblique / · 4 oblique \\ · 5 Winkelhaken · 6 any',
@@ -350,7 +412,7 @@ const I18N = {
   cSign:'Sign',cName:'Name',cCp:'Code point',cVals:'Values',cTags:'Attested in',prev:'Previous',next:'Next',
   insert:'Insert',fallback:'shown in the reference font: this font has no glyph for it',
   sources:'Sources'},
- zh:{tagline:'按读音或按楔形笔画输入楔形文字',tabInput:'书写',tabList:'字表',tabAbout:'说明',script:'文字与时期',style:'字体',
+ zh:{tagline:'按读音或按楔形笔画输入楔形文字',tabInput:'书写',tabConvert:"转写转换",modeDraw:"手写",padUndo:"撤销一笔",padClear:"清空画板",phDraw:"在下面的画板上画出这个字",hintDraw:"一笔画一个楔：直线表示一个楔，方向和起笔端都随意；画一个 <b>&lt;</b> 或点一下表示折（Winkelhaken）。先后顺序不限。每画完一笔，画板会按识别出的楔的种类重新上色，候选随之更新。按 <kbd>Enter</kbd> 或点击选字。",cvPeriod:"时期",cvInter:"每行下面附转写",cvSample:"示例",cvPh:"粘贴转写，泥板的一行占一行。\n\n1. e-nu-ma e-liš la na-bu-ú šá-ma-mu\n2. šap-liš am-ma-tum šu-ma la zak-rat",cvHint:"每个字都严格按写出来的读音去查：下标写成 <code>ú</code> 或 <code>u2</code>，限定词写成 <code>{d}</code> 或上标，大写表示意符（<code>GIŠ.ZÀ.MÍ</code>）和字名（<code>KAxME</code>），单独的数字 1–60 转成数字符号，<code>ak~b</code> 指定异体。<code>[ ]</code> 和 <code>&lt; &gt;</code> 里的字算补出来的（颜色变淡），<code>x</code> 是残字，<code>…</code> 是缺口；<code>⸢ ⸣ # ? !</code> 忽略。以 <code>@</code>、<code>&amp;</code> 开头的行（或 Obv. / Rev.）当标题，<code>$</code> 开头当说明，<code>#</code> 开头跳过。字表里查不到的读音原样保留并标红，不会去猜。点任何一个字可以看它的字卡。",cvEmpty:"楔形文字会一行对一行显示在这里。",cvBroken:"残字",cvNoSign:"没有这个读音或字名的字",cvNoNum:"60 以上的数字不转换，请逐字写出",cvRestored:"补",cvNoVar:"这套字体没有这个异体",cvAlso:"同读音还有：",tabList:'字表',tabAbout:'说明',script:'文字与时期',style:'字体',
   copyU:'复制 Unicode',copyT:'复制转写',copyH:'复制带字体 (HTML)',clear:'清空',optSpace:'Unicode 中保留词间空格',optAsm:'包含由 SVG 字形拼成的补充字形（新亚述异体 ~b…~f，以及原版字体里没有的字）',modeRead:'读音',modeStroke:'笔画',
   copied:'已复制',cleared:'已清空',undo:'撤销',
   phRead:'输入读音：lugal、du3、sza、ha-al、{d}、KAxME……',phStroke:'输入楔形：1 横 2 竖 3 撇 4 捺 5 折 · 6 通配',
@@ -720,6 +782,7 @@ function strokeSeq(){ let s=''; for (const ch of comp.value.toLowerCase()) if (K
 function update(){
   if (REPLACING>=0 && comp.value===''){ renderCands(); return }
   REPLACING=-1;
+  if (MODE==='draw'){ CANDS = drawCands(); HI=0; PAGE=0; renderCands(); return }
   if (MODE==='stroke'){
     const seq=strokeSeq(); renderStrokeView(seq);
     CANDS = strokeCands(seq);
@@ -736,7 +799,7 @@ function renderCands(){
   box.innerHTML = page.map((c,k)=>{
     const e=E[c.ix]; const fk = candFont(c);
     const fb = !covered(e.c, fk);
-    const lab = MODE==='stroke' ? esc(e.n)+' <i>'+(FINE?[...c.code].map(d=>ARROW[d]||d).join(''):c.code)+'</i>' : (c.det?'{'+esc(c.reading)+'}':esc(c.reading))+(c.reading!==e.n?' <i>'+esc(e.n)+'</i>':'');
+    const lab = (MODE!=='read' && c.code!=null) ? esc(e.n)+' <i>'+(FINE?[...c.code].map(d=>ARROW[d]||d).join(''):c.code)+'</i>' : (c.det?'{'+esc(c.reading)+'}':esc(c.reading))+(c.reading!==e.n?' <i>'+esc(e.n)+'</i>':'');
     const fl = c.form ? ' <i>~'+c.form.toLowerCase()+'</i>' : '';
     return '<button type="button" class="cand'+(start+k===HI?' hi':'')+(fb?' dim':'')+'" data-k="'+(start+k)+'" role="option"><span class="no">'+(k+1)+'</span><span class="gl f'+fk+'">'+esc(dsp(e.c,fk))+'</span><span class="lb">'+lab+fl+'</span></button>';
   }).join('');
@@ -765,6 +828,7 @@ function choose(k){
   }
   insertToken({...c, reading});
   comp.value=''; CANDS=[]; renderCands(); if (MODE==='stroke') renderStrokeView('');
+  if (MODE==='draw'){ DRAW.strokes=[]; padRender() }
   showDetail(c.ix, c.fk || null);
 }
 function commitTop(){ if (CANDS.length){ choose(HI); return true } return false }
@@ -772,7 +836,7 @@ function commitTop(){ if (CANDS.length){ choose(HI); return true } return false 
 comp.addEventListener('keydown', ev=>{
   if (ev.isComposing) return;
   const k=ev.key;
-  if (k==='Tab'){ ev.preventDefault(); setMode(MODE==='read'?'stroke':'read'); return }
+  if (k==='Tab'){ ev.preventDefault(); setMode({read:'stroke',stroke:'draw',draw:'read'}[MODE]); return }
   if (ev.shiftKey && /^Digit[1-9]$/.test(ev.code) && CANDS.length){ ev.preventDefault(); choose(PAGE*PER + (+ev.code.slice(5)) - 1); return }
   if (k==='Enter'){
     ev.preventDefault();
@@ -792,10 +856,12 @@ comp.addEventListener('keydown', ev=>{
     if (k==='Home'){ ev.preventDefault(); CARET=0; renderTablet(); return }
     if (k==='End'){ ev.preventDefault(); CARET=TOK.length; renderTablet(); return }
   }
+  if (MODE==='draw' && k===' '){ ev.preventDefault(); commitTop(); return }
   if (MODE==='stroke' && k===' '){ ev.preventDefault(); if(!commitTop() && !comp.value) insertSpace(); return }
 });
 comp.addEventListener('input', ev=>{
   if (ev.isComposing) return;
+  if (MODE==='draw'){ comp.value=''; return }
   if (MODE==='stroke'){
     const v=comp.value;
     if (/\s$/.test(v)){ comp.value=v.trimEnd(); if(!commitTop()) insertSpace(); return }
@@ -1053,14 +1119,14 @@ function setVar(id){
 }
 function setMode(m){
   MODE=m; store.set('mode',m);
-  $('#mRead').setAttribute('aria-pressed', m==='read'); $('#mStroke').setAttribute('aria-pressed', m==='stroke');
-  $('#strokeArea').hidden = m!=='stroke';
+  $('#mRead').setAttribute('aria-pressed', m==='read'); $('#mStroke').setAttribute('aria-pressed', m==='stroke'); $('#mDraw').setAttribute('aria-pressed', m==='draw');
+  $('#strokeArea').hidden = m!=='stroke'; $('#drawArea').hidden = m!=='draw'; if (m==='draw') padRender();
   comp.value=''; comp.inputMode = m==='stroke' ? 'numeric' : 'text';
   setHint(); update(); renderStrokeView(''); comp.focus();
 }
 function setHint(){
-  comp.placeholder = MODE==='stroke' ? t('phStroke') : (VAR.script==='cun' ? t('phRead') : (VAR.script==='op'?'a, ka, xša… · AM1 · 1 2 10':'ʾa = a, ḫ = x, ḥ = h. , š = sz, ṯ = th …'));
-  $('#hint').innerHTML = MODE==='stroke' ? t('hintStroke') : VAR.script==='cun' ? t('hintRead') : t('hintAlpha');
+  comp.placeholder = MODE==='draw' ? t('phDraw') : MODE==='stroke' ? t('phStroke') : (VAR.script==='cun' ? t('phRead') : (VAR.script==='op'?'a, ka, xša… · AM1 · 1 2 10':'ʾa = a, ḫ = x, ḥ = h. , š = sz, ṯ = th …'));
+  $('#hint').innerHTML = MODE==='draw' ? t('hintDraw') : MODE==='stroke' ? t('hintStroke') : VAR.script==='cun' ? t('hintRead') : t('hintAlpha');
 }
 $('#mRead').onclick=()=>setMode('read'); $('#mStroke').onclick=()=>setMode('stroke');
 $('#cands').addEventListener('click', ev=>{ const b=ev.target.closest('.cand'); if(b){ choose(+b.dataset.k); comp.focus() } });
@@ -1103,14 +1169,15 @@ document.addEventListener('keydown', ev=>{
 /* ------------------------------------------------------------------ views */
 function setView(v){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.view===v));
-  for (const s of ['input','list','about']) $('#view-'+s).hidden = s!==v;
+  for (const s of ['input','convert','list','about']) $('#view-'+s).hidden = s!==v;
+  if (v==='convert'){ cvControls(); cvRender() }
   if (v==='list') renderList();
   if (v==='about') renderAbout();
   if (v==='input') comp.focus();
   try{ history.replaceState(null,'', v==='input'?location.pathname:'#'+v) }catch(e){}
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
-$('#langBtn').onclick=()=>{ LANG = LANG==='zh'?'en':'zh'; store.set('lang',LANG); applyI18n(); renderVarChips(); renderKeypad(); setHint(); renderTablet(); renderCands(); if(!$('#view-list').hidden) renderList(); if(!$('#view-about').hidden) renderAbout() };
+$('#langBtn').onclick=()=>{ LANG = LANG==='zh'?'en':'zh'; store.set('lang',LANG); applyI18n(); renderVarChips(); renderKeypad(); setHint(); renderTablet(); renderCands(); if(!$('#view-list').hidden) renderList(); if(!$('#view-about').hidden) renderAbout(); if(!$('#view-convert').hidden){ cvControls(); cvRender() } };
 
 /* ------------------------------------------------------------------ sign list */
 const ROWS = (()=>{
@@ -1206,6 +1273,9 @@ function renderAbout(){
 <p><b>笔画</b>：楔形文字只有几种楔，就像汉字的横竖撇点折。数一数字里各有几个，按任意顺序输入即可：</p>
 <table><tr><th></th><th>键</th><th>笔画</th><th>英文</th><th>Gottstein</th></tr>${legend}<tr><td></td><td class="mono">6</td><td>通配</td><td>any wedge</td><td></td></tr></table>
 <p>Gottstein 体系把 Winkelhaken 和左斜楔都归入 c，所以 4 和 5 互相替代只算小误差；3/4/5 之间（各种斜楔与角楔）也允许替换。按从左到右的顺序输入会让结果排得更准，但不是必需的。</p>
+<p><b>手写</b>：第三种输入方式是画板。一笔画一个楔（直线是楔，<b>&lt;</b> 或点一下是折），候选就是在所选时期的字体里、各个楔的种类和位置都对得上的字。它比的是楔的种类和位置，所以认的是字体里的写法：手写的字形和字体差得远，排名就会靠后；字体里有个别楔没被识别出来的字，也会吃一点亏。</p>
+<h2>把转写转成楔形文字</h2>
+<p><b>转写转换</b>把一份转写按行排成楔形文字，用你选的时期的字体。每个字都严格按写出来的读音去查，所以结果的好坏取决于转写里的读音和下标；字表里没有的读音会原样留下并标出来。得到的是“把转写用字体的标准字形重新拼出来”的文本，不是摹本：泥板上的手迹、间距和具体的异体，转写里本来就没有。</p>
 <h2>楔到底有几种？</h2>
 <p>从物理上说只有一种：芦苇笔的一角压进泥里，留下一个三角楔头加一条尾。所谓“笔画”其实是同一个压痕的<b>方向</b>（再加上大小、深浅）。手册（Labat、Borger、Rüster–Neu）分四类：横、竖、斜、Winkelhaken，斜楔再分两个方向，这就是这里的 1–5。但楔头在哪一端是看得见的，而且确实会变：</p>
 ${dirTable(true)}
@@ -1234,6 +1304,9 @@ ${corr}
 <p><b>Strokes.</b> Cuneiform is built from a handful of wedge types. Count each type in the sign and type them in any order:</p>
 <table><tr><th></th><th>Key</th><th>Wedge</th><th>Gottstein</th></tr>${legendEn}<tr><td></td><td class="mono">6</td><td>any wedge</td><td></td></tr></table>
 <p>Gottstein's system files Winkelhaken and left-slanting wedges together under c, so mixing up 4 and 5 costs little; 3, 4 and 5 can stand in for one another at a small penalty. Typing left to right improves the ranking but is never required.</p>
+<p><b>Draw</b>: the third input mode is a pad. Draw the sign one wedge per stroke (a line for a wedge, <b>&lt;</b> or a tap for a Winkelhaken) and the candidates are the signs whose wedges, as read from the period's font, sit in the same places. It compares the kind and position of the wedges, so it follows the font's forms: a hand that differs from the font ranks lower, and a glyph in which the extractor missed a wedge loses a little.</p>
+<h2>Converting a transliteration</h2>
+<p><b>Convert</b> takes a transliterated text and sets it in cuneiform, line for line, in the font of the period you choose. Each sign is looked up by its value exactly as written, so the result is as good as the transliteration's values and indices; a value the sign list does not have is left as typed and marked. What comes out is the transliteration spelled back in the font's standard forms. It is not a facsimile: the hand, the spacing and the sign variants of the actual tablet are not in a transliteration.</p>
 <h2>How many kinds of wedge are there?</h2>
 <p>Physically one: the corner of the reed stylus pressed into clay leaves a triangular head and a tail. The "strokes" are <b>orientations</b> of that one impression (plus size and depth). The handbooks (Labat, Borger, Rüster–Neu) give four classes, horizontal, vertical, oblique, Winkelhaken, with the oblique in two directions; that is keys 1–5. But which end carries the head is visible, and it does vary:</p>
 ${dirTable(false)}
@@ -1260,9 +1333,336 @@ ${corr}
   const b=$('#expCorr'); if (b) b.onclick=()=>copy(JSON.stringify(OVR,null,1));
 }
 
+/* ------------------------------------------------------------------ draw: find a sign by drawing its wedges
+   Each pointer stroke is read as one wedge (a line: horizontal, vertical or one of the two obliques; a bent stroke or a
+   tap: Winkelhaken). The drawn wedges are then laid over every glyph's detected wedges (class + head position inside the
+   sign's box) and the glyphs are ranked by the cheapest one-to-one pairing. */
+const DRAW = {strokes:[], cur:null};
+const DRAWW = {b:.4, h:.6};      // weight of a wedge's place in the whole sign's box vs among the wedge heads
+const TYPECOSTS = {'45':.12,'35':.22,'34':.3,'13':.34,'14':.34,'23':.34,'24':.34,'15':.5,'25':.5,'12':.6};
+const typeCost = (a,b) => a===b ? 0 : (TYPECOSTS[a<b?a+b:b+a] ?? .6);
+function classifyStroke(pts){
+  let L=0; for (let i=1;i<pts.length;i++) L+=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  const a=pts[0], b=pts[pts.length-1];
+  if (L<14) return {t:'5', tap:true, h:[a[0],a[1]], o:[a[0],a[1]], pts};
+  const chord=Math.hypot(b[0]-a[0], b[1]-a[1]);
+  let far=0; if (chord>1e-6) for (const p of pts) far=Math.max(far, Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/chord);
+  if (chord < L*.72 || far > chord*.3){                         // a bend: the chevron of a Winkelhaken
+    const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length, cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+    return {t:'5', h:[cx,cy], o:[cx,cy], pts};
+  }
+  const dx=b[0]-a[0], dy=b[1]-a[1], T=Math.tan(27*Math.PI/180);
+  const t = Math.abs(dy)<=T*Math.abs(dx) ? '1' : Math.abs(dx)<=T*Math.abs(dy) ? '2' : (dx*dy<0 ? '3' : '4');
+  const first = t==='1' ? a[0]<=b[0] : a[1]<=b[1];             // the usual head end: left for a horizontal, top otherwise
+  const h=first?a:b, o=first?b:a;
+  return {t, h:[h[0],h[1]], o:[o[0],o[1]], pts};
+}
+/* box used to place wedges: never thinner than a third of its longer side, so a single stroke sits in the middle of it */
+function normBox(x0,y0,x1,y1){
+  const W=x1-x0, H=y1-y0, S=Math.max(W,H,1e-6), w=Math.max(W,.35*S), h=Math.max(H,.35*S);
+  return {x:(x0+x1)/2-w/2, y:(y0+y1)/2-h/2, w, h, ar:Math.log(w/h)};
+}
+const geomCache = new Map();
+function formGeom(f){
+  const key=f.fk+'|'+f.hx; let g=geomCache.get(key); if (g) return g;
+  const s=GL[f.hx].s[f.fk];
+  if (s && s.p && s.bb && s.p.length && s.p.length===s.w.length){
+    const nb=normBox(s.bb[0],s.bb[1],s.bb[2],s.bb[3]), xs=s.p.map(p=>p[0]), ys=s.p.map(p=>p[1]);
+    const hb=normBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys));        // the heads' own box: independent of how long the tails are
+    g={code:s.w, t:[...fold5(s.w)], x:s.p.map(p=>(p[0]-nb.x)/nb.w), y:s.p.map(p=>1-(p[1]-nb.y)/nb.h), ar:nb.ar,
+       x2:s.p.map(p=>(p[0]-hb.x)/hb.w), y2:s.p.map(p=>1-(p[1]-hb.y)/hb.h), ar2:hb.ar};
+  } else { const code=codeOf(f.fk,f.hx); g={code, t:[...fold5(code)].filter(d=>d!=='?'), x:null, y:null, ar:0} }
+  geomCache.set(key,g); return g;
+}
+/* minimum-cost one-to-one assignment (Hungarian method) on a square matrix */
+function assign(C){
+  const n=C.length, u=new Float64Array(n+1), v=new Float64Array(n+1), p=new Int32Array(n+1), way=new Int32Array(n+1);
+  for (let i=1;i<=n;i++){
+    p[0]=i; let j0=0; const minv=new Float64Array(n+1).fill(Infinity), used=new Uint8Array(n+1);
+    do{
+      used[j0]=1; const i0=p[j0]; let delta=Infinity, j1=0;
+      for (let j=1;j<=n;j++) if (!used[j]){ const cur=C[i0-1][j-1]-u[i0]-v[j]; if (cur<minv[j]){ minv[j]=cur; way[j]=j0 } if (minv[j]<delta){ delta=minv[j]; j1=j } }
+      for (let j=0;j<=n;j++) if (used[j]){ u[p[j]]+=delta; v[j]-=delta } else minv[j]-=delta;
+      j0=j1;
+    } while (p[j0]!==0);
+    do{ const j1=way[j0]; p[j0]=p[j1]; j0=j1 } while (j0);
+  }
+  let tot=0; for (let j=1;j<=n;j++) tot+=C[p[j]-1][j-1]; return tot;
+}
+function matchStrokes(S){
+  if (!S.length) return [];
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for (const s of S) for (const p of s.pts){ x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]) }
+  const nb=normBox(x0,y0,x1,y1), n=S.length, UNM=.45;
+  const hb=normBox(Math.min(...S.map(s=>s.h[0])),Math.min(...S.map(s=>s.h[1])),Math.max(...S.map(s=>s.h[0])),Math.max(...S.map(s=>s.h[1])));
+  const D=S.map(s=>({t:s.t, hx:(s.h[0]-nb.x)/nb.w, hy:(s.h[1]-nb.y)/nb.h, ox:(s.o[0]-nb.x)/nb.w, oy:(s.o[1]-nb.y)/nb.h, hx2:(s.h[0]-hb.x)/hb.w, hy2:(s.h[1]-hb.y)/hb.h}));
+  const out=[];
+  for (const f of strokeForms()){
+    const g=formGeom(f), m=g.t.length; if (!m) continue;
+    if (Math.abs(m-n) > Math.max(2, Math.ceil(.34*Math.max(n,m)))) continue;
+    const N=Math.max(n,m), C=[];
+    for (let i=0;i<N;i++){
+      const row=new Float64Array(N);
+      for (let j=0;j<N;j++){
+        if (i>=n || j>=m){ row[j]=UNM; continue }
+        let c=typeCost(D[i].t, g.t[j]);
+        if (g.x) c+=DRAWW.b*Math.min(Math.hypot(D[i].hx-g.x[j], D[i].hy-g.y[j]), Math.hypot(D[i].ox-g.x[j], D[i].oy-g.y[j])+.08)   // in the sign's box; either end may be the head
+                  +DRAWW.h*Math.hypot(D[i].hx2-g.x2[j], D[i].hy2-g.y2[j]);                                                          // among the heads only
+        else c+=.12;
+        row[j]=Math.min(c, 2*UNM);
+      }
+      C.push(row);
+    }
+    let score=assign(C)/n;                                   // total cost per drawn stroke: a wedge the glyph has and the drawing lacks counts in full
+    if (g.x && n>=3) score+=.12*(DRAWW.b*Math.abs(nb.ar-g.ar)+DRAWW.h*Math.abs(hb.ar-g.ar2));
+    score-=Math.min(COMMON[f.ix],3)*.012; if (IS_VARIANT.has(f.fk)) score+=.01;
+    out.push({ix:f.ix, score, reading:E[f.ix].n, form:(VAR.variants&&VAR.variants.includes(f.fk))?FORM_LETTER[f.fk]:'', fk:f.fk, code:g.code});
+  }
+  out.sort((a,b)=>a.score-b.score);
+  const seen=new Set(), res=[];
+  for (const c of out){ const k=E[c.ix].c+'|'+c.form; if (seen.has(k)) continue; seen.add(k); res.push(c); if (res.length>=54) break }
+  return res;
+}
+const drawCands = () => matchStrokes(DRAW.strokes);
+
+const pad=$('#pad'), pctx=pad.getContext('2d');
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function padRender(){
+  const r=pad.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  if (r.width && pad.width!==Math.round(r.width*d)){ pad.width=Math.round(r.width*d); pad.height=Math.round(r.height*d) }
+  pctx.setTransform(d,0,0,d,0,0);
+  const W=r.width||300, H=r.height||300; pctx.clearRect(0,0,W,H);
+  pctx.strokeStyle=cssVar('--line'); pctx.lineWidth=1; pctx.setLineDash([4,5]);
+  pctx.beginPath(); pctx.moveTo(W/2,8); pctx.lineTo(W/2,H-8); pctx.moveTo(8,H/2); pctx.lineTo(W-8,H/2); pctx.stroke(); pctx.setLineDash([]);
+  pctx.lineCap='round'; pctx.lineJoin='round';
+  for (const s of DRAW.strokes){
+    const col=cssVar('--k'+s.t); pctx.strokeStyle=col; pctx.fillStyle=col;
+    if (s.t==='5'){
+      pctx.lineWidth=4; pctx.beginPath();
+      if (s.tap){ const [x,y]=s.h; pctx.moveTo(x+9,y-9); pctx.lineTo(x-7,y); pctx.lineTo(x+9,y+9) }
+      else s.pts.forEach((p,i)=>i?pctx.lineTo(p[0],p[1]):pctx.moveTo(p[0],p[1]));
+      pctx.stroke(); continue;
+    }
+    const [hx,hy]=s.h, [ox,oy]=s.o, L=Math.hypot(ox-hx,oy-hy)||1, ux=(ox-hx)/L, uy=(oy-hy)/L, k=8;
+    pctx.lineWidth=3; pctx.beginPath(); pctx.moveTo(hx,hy); pctx.lineTo(ox,oy); pctx.stroke();
+    pctx.beginPath(); pctx.moveTo(hx-uy*k,hy+ux*k); pctx.lineTo(hx+uy*k,hy-ux*k); pctx.lineTo(hx+ux*k*1.6,hy+uy*k*1.6); pctx.closePath(); pctx.fill();
+  }
+  if (DRAW.cur){ pctx.strokeStyle=cssVar('--ink'); pctx.lineWidth=3; pctx.beginPath(); DRAW.cur.forEach((p,i)=>i?pctx.lineTo(p[0],p[1]):pctx.moveTo(p[0],p[1])); pctx.stroke() }
+  $('#padCode').innerHTML = DRAW.strokes.length ? digits(DRAW.strokes.map(s=>s.t).join(''))+'<span class="sum">'+DRAW.strokes.length+'</span>' : '';
+}
+const padPt = ev => { const r=pad.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top] };
+pad.addEventListener('pointerdown', ev=>{ if (ev.button>0) return; ev.preventDefault(); try{ pad.setPointerCapture(ev.pointerId) }catch(e){} DRAW.cur=[padPt(ev)]; padRender() });
+pad.addEventListener('pointermove', ev=>{ if (!DRAW.cur) return; const p=padPt(ev), q=DRAW.cur[DRAW.cur.length-1]; if (Math.hypot(p[0]-q[0],p[1]-q[1])>=1.5){ DRAW.cur.push(p); padRender() } });
+pad.addEventListener('pointerup', ev=>{ if (!DRAW.cur) return; const pts=DRAW.cur; DRAW.cur=null; DRAW.strokes.push(classifyStroke(pts)); padRender(); update(); if (ev.pointerType!=='touch') comp.focus({preventScroll:true}) });
+pad.addEventListener('pointercancel', ()=>{ DRAW.cur=null; padRender() });
+$('#padUndo').onclick=()=>{ DRAW.strokes.pop(); padRender(); update() };
+$('#padClear').onclick=()=>{ DRAW.strokes=[]; padRender(); update() };
+$('#mDraw').onclick=()=>setMode('draw');
+
+/* ------------------------------------------------------------------ convert: a transliterated text -> cuneiform, line by line
+   Every sign of the transliteration is looked up by its value exactly as written (base + index), never guessed:
+   what cannot be found is shown as it was typed. The period decides the font and, between signs sharing a value,
+   which one is preferred. */
+const SUPCH = {'ᵃ':'a','ᵇ':'b','ᶜ':'c','ᵈ':'d','ᵉ':'e','ᶠ':'f','ᵍ':'g','ʰ':'h','ⁱ':'i','ʲ':'j','ᵏ':'k','ˡ':'l','ᵐ':'m','ⁿ':'n','ᵒ':'o','ᵖ':'p','ʳ':'r','ˢ':'s','ᵗ':'t','ᵘ':'u','ᵛ':'v','ʷ':'w','ˣ':'x','ʸ':'y','ᶻ':'z','ᴵ':'m','⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9'};
+const SUPRE = new RegExp('['+Object.keys(SUPCH).join('')+']+','g');
+const SUPDET = ['uru','kur','lu2','mes','ki','mi','d','m','f'];
+function supDet(run){
+  let r=[...run].map(c=>SUPCH[c]).join(''); if (r==='1') r='m';
+  let out='', rest=r;
+  while (rest){ const k=SUPDET.find(k=>rest.startsWith(k)); if (!k) return '{'+r+'}'; out+='{'+k+'}'; rest=rest.slice(k.length) }
+  return out;
+}
+const NUM_UNITS = [0,0x12079,0x1222B,0x12408,0x12409,0x1240A,0x1240B,0x1240C,0x1240D,0x1240E], NUM_TENS = [0,0x1230B,0x12399,0x1230D,0x1240F,0x12410];
+const FONT_NAME = {NA1:'Assurbanipal-B',NA2:'Assurbanipal-C',NA3:'Assurbanipal-D',NA4:'Assurbanipal-E',NA5:'Assurbanipal-F',NB:'Esagil',NB1:'Esagil',NA:'Assurbanipal',OB:'Santakku',OBM:'SantakkuM',HA:'UllikummiA',HB:'UllikummiB',HC:'UllikummiC',NOTO:'Noto Sans Cuneiform'};
+const CVV = VARS.filter(v=>v.script==='cun');
+let CVVAR = CVV.find(v=>v.id===store.get('cv.var', VAR.script==='cun'?VAR.id:'NA')) || CVV[0];
+let CVSTYLE = store.get('cv.style.'+CVVAR.id, CVVAR.font);
+/* the lookups rank by the current period: run them under the Convert view's own choice */
+function cvWith(fn){ const v=VAR, s=STYLE; VAR=CVVAR; STYLE=CVSTYLE; try{ return fn() } finally{ VAR=v; STYLE=s } }
+function cvResolve(raw, det){
+  let core=raw, vf='';
+  const vm=core.match(/^(.+)~([a-f])$/i); if (vm && !/[()|]/.test(vm[1])){ core=vm[1]; vf=vm[2].toUpperCase() }
+  const q=normInput(core); if (!q.b) return null;
+  const want = q.ex ? q.i : 1, best=new Map();
+  const put=(ix,s)=>{ const k=E[ix].c, o=best.get(k); if (!o || s<o.s) best.set(k,{ix,s}) };
+  const detName = det ? (DET[q.b+(q.ex?q.i:'')] || DET[q.b]) : null;
+  for (const it of VIDX.get(q.b)||[]){
+    if (it.i!==want) continue; const e=E[it.e]; if (!usable(e)) continue;
+    let s=srcScore(it.src)+entryScore(e,it.e); const nk0=nameKey(e.n);
+    if (nk0===q.b && want===1) s-=1.6; if (q.ex && nk0===q.b+q.i) s-=1; if (detName && e.n===detName) s-=6;
+    put(it.e,s);
+  }
+  if (!best.size){                                              // not a value: a sign name (KA×ME, |A.ENGUR|, 3(DIŠ), LU₂)
+    const keys = /[áéíúàèìù]/i.test(core) ? [] : [nameKey(core)];
+    if (q.ex && q.i!==99) keys.push(q.b+q.i);
+    for (const k of keys) for (const ix of NIDX.get(k)||[]) if (usable(E[ix])) put(ix, 1+entryScore(E[ix],ix));
+    if (!best.size && detName) for (const ix of NIDX.get(nameKey(detName))||[]) if (usable(E[ix])) put(ix, entryScore(E[ix],ix));
+  }
+  if (!best.size) return null;
+  const list=[...best.values()].sort((a,b)=>a.s-b.s), ix=list[0].ix, ch=E[ix].c;
+  let fk=STYLE, form='', novar=false;
+  if (vf){ const k=[...ch].length===1 && (VAR.variants||[]).find(k=>FORM_LETTER[k]===vf && hasGlyph(ch,k)); if (k){ fk=k; form=vf } else novar=true }
+  const amb=[]; for (const o of list.slice(1)){ const e=E[o.ix]; if (o.s-list[0].s<1 && e.k==='s' && e.n!==E[ix].n && !amb.includes(e.n)) amb.push(e.n) }
+  return {ix, fk, form, novar, amb:amb.slice(0,4)};
+}
+function cvNumber(n){
+  if (n===60) return [0x12079];
+  if (!(n>=1 && n<=59)) return null;
+  const out=[]; if (n>=10) out.push(NUM_TENS[Math.floor(n/10)]); if (n%10) out.push(NUM_UNITS[n%10]); return out;
+}
+function cvTokens(body){
+  let s=body.normalize('NFC').replace(/ /g,' ').replace(SUPRE, supDet);
+  s=s.replace(/\(\$[^$]*\$\)/g,' ').replace(/\.\.\.+|…/g,' … ');
+  const raw=[]; let buf='', allIn=true, rs=0;
+  const flush=()=>{ if (buf){ raw.push({t:'s', raw:buf, det:false, rs:allIn && buf!=='…'}); buf='' } allIn=true };
+  const add=ch=>{ if (!buf) allIn=true; if (rs<=0) allIn=false; buf+=ch };
+  const C=[...s];
+  for (let i=0;i<C.length;i++){
+    const ch=C[i], nx=C[i+1]||'', pv=C[i-1]||'';
+    if (/\s/.test(ch)){ flush(); if (raw.length && raw[raw.length-1].t!=='sp') raw.push({t:'sp'}); continue }
+    if (ch==='['){ rs++; continue } if (ch===']'){ rs=Math.max(0,rs-1); continue }
+    if (ch==='<'){ if (nx==='<') i++; else rs++; continue }
+    if (ch==='>'){ if (nx==='>') i++; else rs=Math.max(0,rs-1); continue }
+    if ('⸢⸣#?!*°"“”'.includes(ch)) continue;
+    if (ch==='{'){
+      flush(); let j=i+1, inner=''; while (j<C.length && C[j]!=='}'){ inner+=C[j]; j++ } i=j;
+      for (const part of inner.replace(/^[{+]+/,'').split(/[-.]/)) if (part) raw.push({t:'s', raw:part, det:true, rs:rs>0});
+      continue;
+    }
+    if (ch==='}') continue;
+    if (ch==='|'){ let j=i+1, inner='|'; while (j<C.length && C[j]!=='|'){ inner+=C[j]; j++ } i=j; for (const c of inner+'|') add(c); continue }
+    if (ch==='('){
+      let j=i+1, inner=''; while (j<C.length && C[j]!==')'){ inner+=C[j]; j++ }
+      if (/^\d+(\/\d+)?$/.test(buf)){ i=j; for (const c of '('+inner+')') add(c); continue }      // 3(diš)
+      if (pv==='!'){ i=j; continue }                                                                // šu!(BA): keep the reading
+      continue;
+    }
+    if (ch===')') continue;
+    if (ch===','){ if (!nx || /\s/.test(nx)) continue; if (/\d/.test(pv) && /\d/.test(nx)){ flush(); continue } add(ch); continue }
+    if (ch==='/' && /^\d+$/.test(buf) && /\d/.test(nx)){ add(ch); continue }
+    if ('-.:+–—=/;'.includes(ch)){ flush(); continue }
+    add(ch);
+  }
+  flush();
+  while (raw.length && raw[raw.length-1].t==='sp') raw.pop();
+  return raw;
+}
+function cvItems(body){
+  const out=[];
+  for (const tk of cvTokens(body)){
+    if (tk.t==='sp'){ out.push(tk); continue }
+    const r=tk.raw;
+    if (r==='…'){ out.push({t:'el'}); continue }
+    if (/^x+$/i.test(r) && !tk.det){ for (let k=0;k<r.length;k++) out.push({t:'x'}); continue }
+    if (/^\d+$/.test(r) && !tk.det){
+      const cps=cvNumber(parseInt(r,10)), ixs=cps && cps.map(cp=>PRIMARY.get(String.fromCodePoint(cp)));
+      if (ixs && ixs.every(ix=>ix!==undefined)){ ixs.forEach(ix=>out.push({t:'g', ix, fk:STYLE, form:'', raw:r, rs:tk.rs, amb:[], num:true})); continue }
+      out.push({t:'un', raw:r, why:'num'}); continue;
+    }
+    const m=cvResolve(r, tk.det);
+    if (!m){
+      const parts = /^\|[^()]+\|$/.test(r) && r.includes('.') ? r.slice(1,-1).split('.').map(x=>cvResolve(x,false)) : null;
+      if (parts && parts.every(Boolean)){ parts.forEach(q=>out.push({t:'g', ix:q.ix, fk:q.fk, form:q.form, raw:r, rs:tk.rs, amb:q.amb})); continue }
+      out.push({t:'un', raw:(tk.det?'{'+r+'}':r)}); continue;
+    }
+    out.push({t:'g', ix:m.ix, fk:m.fk, form:m.form, raw:r, det:tk.det, rs:tk.rs, amb:m.amb, novar:m.novar});
+  }
+  return out;
+}
+const CV_HEAD = /^(obv(erse)?|rev(erse)?|vs|rs|vorderseite|rückseite|edge|(left|right|upper|lower|top|bottom) edge|col(umn)?\.?\s*[ivx\d]+|[ivx]+)\.?:?$/i;
+function cvParse(text){
+  return text.split(/\r?\n/).map(line=>{
+    const s=line.trim();
+    if (!s) return {k:'blank'};
+    if (s[0]==='#' || s.startsWith('>>') || s.startsWith('||')) return {k:'skip'};
+    if (s[0]==='&' || s[0]==='@') return {k:'head', text:s.slice(1).trim()};
+    if (s[0]==='$') return {k:'note', text:s.slice(1).trim()};
+    if (CV_HEAD.test(s)) return {k:'head', text:s.replace(/[.:]+$/,'')};
+    const m=s.match(/^(\(?\d+[a-z]?['′’]*(?:\s*[-–]\s*\d+['′’]*)?\)?[.:)])\s+(.*)$/);
+    const label=m?m[1]:'', body=m?m[2]:s;
+    return {k:'text', label, body, items:cvItems(body)};
+  });
+}
+let CVDOC=[];
+function cvRender(){
+  const text=$('#cvIn').value;
+  CVDOC = cvWith(()=>cvParse(text));
+  let h='', nSign=0, nUn=0, nFb=0, nAmb=0, un=[];
+  cvWith(()=>{
+    for (const ln of CVDOC){
+      if (ln.k==='head'){ h+='<div class="cvhead">'+esc(ln.text)+'</div>'; continue }
+      if (ln.k==='note'){ h+='<div class="cvnote">'+esc(ln.text)+'</div>'; continue }
+      if (ln.k==='blank'){ h+='<div style="height:10px"></div>'; continue }
+      if (ln.k!=='text') continue;
+      let c='';
+      for (const it of ln.items){
+        if (it.t==='sp'){ c+='<span class="cg"> </span>'; continue }
+        if (it.t==='x'){ c+='<span class="cx" title="'+esc(t('cvBroken'))+'">▒</span>'; continue }
+        if (it.t==='el'){ c+='<span class="cx">…</span>'; continue }
+        if (it.t==='un'){ nUn++; un.push((ln.label?ln.label+' ':'')+it.raw); c+='<span class="cu" title="'+esc(t(it.why==='num'?'cvNoNum':'cvNoSign'))+'">'+esc(it.raw)+'</span>'; continue }
+        const e=E[it.ix], fb=!covered(e.c,it.fk); nSign++; if (fb) nFb++; if (it.amb.length) nAmb++;
+        const tip=(it.det?'{'+it.raw+'}':it.raw)+' · '+e.n+(it.form?' ~'+it.form.toLowerCase():'')+(it.rs?' · '+t('cvRestored'):'')+(fb?' · '+t('fallback'):'')+(it.novar?' · '+t('cvNoVar'):'')+(it.amb.length?' · '+t('cvAlso')+' '+it.amb.join(', '):'');
+        c+='<span class="cs f'+it.fk+(it.rs?' rs':'')+(fb?' fbk':'')+(it.amb.length?' am':'')+'" data-ix="'+it.ix+'" title="'+esc(tip)+'">'+esc(dsp(e.c,it.fk))+'</span>';
+      }
+      h+='<div class="cvl"><span class="lab">'+esc(ln.label)+'</span><span class="cun">'+c+'</span>'+($('#cvInter').checked?'<span class="trl">'+esc(ln.body)+'</span>':'')+'</div>';
+    }
+  });
+  const out=$('#cvOut'); out.innerHTML = h || '<p class="muted" style="font-size:14px;margin:0">'+esc(t('cvEmpty'))+'</p>';
+  const zh=LANG==='zh';
+  $('#cvStat').innerHTML = nSign+nUn ? '<b>'+nSign+'</b> '+(zh?'个字':'signs')+
+    (nUn?' · <span class="bad"><b>'+nUn+'</b> '+(zh?'个没找到':'not found')+'</span>: '+un.slice(0,12).map(esc).join(', ')+(un.length>12?' …':''):'')+
+    (nFb?' · <b>'+nFb+'</b> '+(zh?'个这套字体没有，用 Noto 显示':'not in this font, drawn in Noto'):'')+
+    (nAmb?' · <b>'+nAmb+'</b> '+(zh?'个读音对应不止一个字':'with a value shared by more than one sign'):'') : '';
+}
+function cvUnicode(){
+  const sp=store.get('optSpace', true), L=[];
+  for (const ln of CVDOC){
+    if (ln.k==='blank'){ L.push(''); continue } if (ln.k!=='text') continue;
+    L.push(ln.items.map(it=>it.t==='sp'?(sp?' ':''):it.t==='x'?'x':it.t==='el'?'…':it.t==='un'?'⟨'+it.raw+'⟩':E[it.ix].c).join(''));
+  }
+  return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function cvHTML(){
+  const inter=$('#cvInter').checked, fbFam=FONT_NAME.NOTO; let h='';
+  cvWith(()=>{
+    for (const ln of CVDOC){
+      if (ln.k==='head'){ h+='<p><b>'+esc(ln.text)+'</b></p>'; continue }
+      if (ln.k==='note'){ h+='<p><i>'+esc(ln.text)+'</i></p>'; continue }
+      if (ln.k!=='text') continue;
+      let c='', cur=null, buf=''; const flush=()=>{ if (buf){ c+= cur ? '<span style="font-family:\''+cur+'\'">'+esc(buf)+'</span>' : esc(buf) } buf='' };
+      for (const it of ln.items){
+        if (it.t!=='g'){ if (it.t!=='sp'){ flush(); cur=null } buf += it.t==='sp'?' ':it.t==='x'?'x':it.t==='el'?'…':'['+it.raw+']'; continue }
+        const e=E[it.ix], fam=covered(e.c,it.fk)?FONT_NAME[it.fk]:fbFam;
+        if (fam!==cur){ flush(); cur=fam } buf+=dsp(e.c,it.fk);
+      }
+      flush();
+      h+='<p style="margin:0 0 6pt">'+(ln.label?esc(ln.label)+' ':'')+'<span style="font-size:20pt">'+c+'</span>'+(inter?'<br><i style="font-size:10pt">'+esc(ln.body)+'</i>':'')+'</p>';
+    }
+  });
+  return h;
+}
+function cvControls(){
+  $('#cvVar').innerHTML = CVV.map(v=>'<option value="'+v.id+'"'+(v.id===CVVAR.id?' selected':'')+'>'+esc(t('v'+v.id))+' · '+esc(t('v'+v.id+'s'))+'</option>').join('');
+  const w=$('#cvStyleWrap');
+  if (CVVAR.styles){ w.hidden=false; $('#cvStyle').innerHTML=CVVAR.styles.map(([k,l])=>'<option value="'+k+'"'+(k===CVSTYLE?' selected':'')+'>'+l+'</option>').join('') } else w.hidden=true;
+  $('#cvHint').innerHTML = t('cvHint');
+}
+let cvTimer=null;
+$('#cvIn').value = store.get('cv.text','');
+$('#cvIn').addEventListener('input', ()=>{ clearTimeout(cvTimer); cvTimer=setTimeout(()=>{ store.set('cv.text',$('#cvIn').value); cvRender() }, 160) });
+$('#cvVar').onchange=()=>{ CVVAR=CVV.find(v=>v.id===$('#cvVar').value); store.set('cv.var',CVVAR.id); CVSTYLE=store.get('cv.style.'+CVVAR.id, CVVAR.font); cvControls(); cvRender() };
+$('#cvStyle').onchange=()=>{ CVSTYLE=$('#cvStyle').value; store.set('cv.style.'+CVVAR.id,CVSTYLE); cvRender() };
+$('#cvInter').checked = store.get('cv.inter', true);
+$('#cvInter').onchange=()=>{ store.set('cv.inter',$('#cvInter').checked); cvRender() };
+$('#cvSample').onclick=()=>{ $('#cvIn').value='1. e-nu-ma e-liš la na-bu-ú šá-ma-mu\n2. šap-liš am-ma-tum šu-ma la zak-rat'; store.set('cv.text',$('#cvIn').value); cvRender() };
+const cvFlash = () => { const el=$('#cvToast'); el.textContent=t('copied'); clearTimeout(cvFlash.t); cvFlash.t=setTimeout(()=>el.textContent='',1800) };
+$('#cvCopyU').onclick=()=>{ copy(cvUnicode()); cvFlash() };
+$('#cvCopyH').onclick=()=>{ copy(cvUnicode(), cvHTML()); cvFlash() };
+$('#cvOut').addEventListener('click', ev=>{ const el=ev.target.closest('.cs'); if (el) cvWith(()=>openSheet(+el.dataset.ix)) });
+
 /* ------------------------------------------------------------------ boot */
 applyI18n(); renderVarChips(); renderKeypad(); setMode(MODE); renderTablet(); showDetail(null);
-if (location.hash==='#list') setView('list'); else if (location.hash==='#about') setView('about');
+if (location.hash==='#list') setView('list'); else if (location.hash==='#about') setView('about'); else if (location.hash==='#convert') setView('convert');
 </script>
 
 </body>
