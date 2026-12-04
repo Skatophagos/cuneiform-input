@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ṭupšarru Cuneiform IME</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a scribe's bench. Left: the tablet you write on, the composing line and its candidates.
+   Right: the sign card, which lays one sign out across the periods (Ur III reference → OB → Hittite → NA). */
+:root{
+  --bg:#eceeea;        /* limestone */
+  --surface:#f8f8f5;
+  --clay:#e2ddd3;      /* unbaked tablet */
+  --clay-edge:#cbc4b6;
+  --ink:#1c2027;
+  --muted:#5b626d;
+  --line:#d3d5cf;
+  --accent:#264b8c;    /* lapis */
+  --accent-ink:#ffffff;
+  --accent-soft:#dfe6f3;
+  --carnelian:#b0462c;
+  --k1:#264b8c;  /* 横 horizontal */
+  --k2:#b0462c;  /* 竖 vertical */
+  --k3:#2f7d5b;  /* 撇 "/" oblique */
+  --k4:#9a6b12;  /* 捺 "\" oblique */
+  --k5:#7a3d8c;  /* 折 Winkelhaken */
+  --f-ui:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;
+  --f-tr:"Gentium Book Plus","Gentium Plus","Noto Serif","Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13161b;--surface:#1a1e25;--clay:#252a32;--clay-edge:#363c46;--ink:#ebe7df;--muted:#9ba2ad;--line:#2e343d;
+  --accent:#8eb0ee;--accent-ink:#0e1420;--accent-soft:#23314a;--carnelian:#e2866a;
+  --k1:#8eb0ee;--k2:#e2866a;--k3:#6fc39a;--k4:#d9ad55;--k5:#c493d6;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13161b;--surface:#1a1e25;--clay:#252a32;--clay-edge:#363c46;--ink:#ebe7df;--muted:#9ba2ad;--line:#2e343d;
+  --accent:#8eb0ee;--accent-ink:#0e1420;--accent-soft:#23314a;--carnelian:#e2866a;
+  --k1:#8eb0ee;--k2:#e2866a;--k3:#6fc39a;--k4:#d9ad55;--k5:#c493d6;color-scheme:dark}
+
+/* Cuneiform faces. unicode-range keeps their ASCII slots (legacy key maps) from ever showing up in Latin text. */
+@font-face{font-family:"CU-NA";src:url(fonts/Assurbanipal.woff2) format("woff2");unicode-range:U+12000-1254F;font-display:swap}
+/* fonts/assembled/: glyphs put together from the per-glyph SVG exports, kept apart from the published font files.
+   …X faces hold code points a published face lacks; CU-NA1…5 hold Neo-Assyrian variant forms. The "assembled glyphs" option turns them all off. */
+@font-face{font-family:"CU-NAX";src:url(fonts/assembled/Assurbanipal-Additions.woff2) format("woff2");unicode-range:U+12085,U+1208E,U+12142,U+12150,U+121D4,U+1224E,U+12262,U+1228A,U+122BC-122BD,U+12300,U+12336,U+12370-1237D,U+1237F-12380,U+12383-12384,U+12386-12397,U+12399,U+12409,U+12415-1242C,U+12435-12439,U+1243E-1243F,U+12443,U+1244C-1244E,U+12453,U+12455,U+1245F-12460,U+12463-12464,U+12469-1246E,U+12470,U+12474;font-display:swap}
+@font-face{font-family:"CU-OBX";src:url(fonts/assembled/Santakku-Additions.woff2) format("woff2");unicode-range:U+1237C,U+1238C,U+1238E-1238F;font-display:swap}
+@font-face{font-family:"CU-OBMX";src:url(fonts/assembled/SantakkuM-Additions.woff2) format("woff2");unicode-range:U+1237C,U+1238C,U+1238E-1238F;font-display:swap}
+@font-face{font-family:"CU-HAX";src:url(fonts/assembled/UllikummiA-Additions.woff2) format("woff2");unicode-range:U+12371-12372,U+12378,U+1237F-12380,U+12383-12384,U+12387,U+1238E;font-display:swap}
+@font-face{font-family:"CU-HBX";src:url(fonts/assembled/UllikummiB-Additions.woff2) format("woff2");unicode-range:U+12471;font-display:swap}
+@font-face{font-family:"CU-NA1";src:url(fonts/assembled/Assurbanipal-B.woff2) format("woff2");unicode-range:U+12009-1200A,U+1200F-12010,U+1201D,U+12032,U+12034,U+1203F-12040,U+1204E,U+12054,U+12056,U+12066,U+1206F,U+12079,U+12085,U+120A6,U+120EE,U+120F4,U+120F8,U+120FD,U+1210A,U+12116,U+12127,U+1212E,U+12130,U+12136-12137,U+1213D,U+1213F,U+12145,U+12148,U+1214A,U+1215E,U+1217B,U+1218D,U+1219C,U+121B0,U+121B8,U+121ED,U+121FC-121FD,U+1222A,U+1222E-1222F,U+1223D-1223E,U+12244,U+12246,U+1225A,U+12263,U+1226B,U+1226E,U+12291,U+122A9,U+122B9-122BB,U+122BF-122C0,U+122C3,U+122D7,U+122DA,U+122E2,U+122E6,U+122EB,U+122FC,U+122FE,U+1230B-1230D,U+12316-12317,U+12320,U+12335,U+12342,U+12347,U+1234E,U+12366,U+1236A,U+1236D,U+1238C,U+12397,U+1241E,U+12434,U+12471;font-display:swap}
+@font-face{font-family:"CU-NA2";src:url(fonts/assembled/Assurbanipal-C.woff2) format("woff2");unicode-range:U+12034,U+12056,U+12066,U+12079,U+1212E,U+12136,U+1219C,U+1222E-1222F,U+1225A,U+122A9,U+122B9,U+122E6,U+122EB,U+1230D,U+12335,U+1236D,U+12434;font-display:swap}
+@font-face{font-family:"CU-NA3";src:url(fonts/assembled/Assurbanipal-D.woff2) format("woff2");unicode-range:U+12056,U+1212E,U+1222E-1222F,U+1225A,U+122B9,U+1230D,U+12335,U+12434;font-display:swap}
+@font-face{font-family:"CU-NA4";src:url(fonts/assembled/Assurbanipal-E.woff2) format("woff2");unicode-range:U+1222E-1222F,U+1225A,U+122B9;font-display:swap}
+@font-face{font-family:"CU-NA5";src:url(fonts/assembled/Assurbanipal-F.woff2) format("woff2");unicode-range:U+1222E-1222F,U+1225A;font-display:swap}
+/* Esagil is the published file. It maps every code point but draws only the ones listed, so the range lets the others fall back; its variant forms are in its private-use slots. */
+@font-face{font-family:"CU-NB";src:url(fonts/Esagil.woff2) format("woff2");unicode-range:U+12000-12001,U+12009-1200A,U+1200F,U+12014,U+12016,U+12019-1201A,U+1201C-1201E,U+12020,U+12029-1202F,U+12032-12034,U+12038-12039,U+1203E-12041,U+12044,U+12046-12049,U+1204D,U+12051,U+12053-12056,U+1205B,U+1205E,U+12066,U+1206E-12072,U+12074-12077,U+12079-1207A,U+1207C-1207E,U+12081-1208A,U+1208D,U+12094-12098,U+1209E-120A1,U+120A6,U+120AB-120AC,U+120AE,U+120B5,U+120B7,U+120BC,U+120CC,U+120DE,U+120E1-120E3,U+120EE,U+120F0,U+120F2,U+120F4-120F8,U+120FB-120FE,U+12100,U+12103-12104,U+12107-12108,U+1210A-1210B,U+12111-12112,U+12115-12119,U+1211B,U+1211E,U+12120,U+12122-12127,U+12129,U+1212B-12130,U+12132,U+12134-12135,U+12137-12138,U+1213D-12142,U+12145-12148,U+1214A-1214B,U+1214D-1214E,U+12154-12158,U+1215C,U+12161,U+12164-12165,U+12172,U+12174,U+1217B,U+1217E,U+12183,U+1218D,U+1218F-12190,U+12195,U+12197-12198,U+1219A-1219C,U+1219F-121A1,U+121A4-121A7,U+121AA,U+121AC-121AD,U+121B0,U+121B2-121B3,U+121B7-121B9,U+121C0,U+121C5,U+121C7,U+121C9,U+121D1-121D2,U+121E1,U+121E5,U+121E7,U+121EC,U+121EF,U+121F2-121F5,U+121F7-121F8,U+121FA-121FD,U+12215-12217,U+1221B-1221D,U+12220,U+12222-1222E,U+12232,U+12239,U+1223B,U+1223D-12240,U+12244,U+12246-12248,U+1224B-1224C,U+1224F-12250,U+12252,U+12258-12259,U+12260-12261,U+12263,U+1226A,U+1226D-1226E,U+12274,U+1227A-1227D,U+1227F,U+1228A,U+1228C-1228D,U+1228F-12293,U+12295,U+122A8-122A9,U+122AC-122AF,U+122B7,U+122B9-122BB,U+122BF-122C1,U+122C3-122C4,U+122C6-122C7,U+122CB,U+122D2-122D4,U+122D6-122D7,U+122D9-122DB,U+122DD-122DE,U+122E0-122E2,U+122E4-122E7,U+122E9,U+122EB,U+122ED,U+122F0,U+122F3,U+122FA-122FE,U+12300-12301,U+12305-12309,U+1230B-1230D,U+12311-12314,U+12317-12318,U+1231A,U+1231C-1231D,U+12322,U+12324,U+12326,U+12328,U+1232B,U+12334-12335,U+12337,U+1233A,U+12340,U+12342,U+12347,U+1234D-1234F,U+12351-12352,U+1235A,U+1235C-1235E,U+12360,U+12362-12366,U+12368,U+1236A,U+1236E,U+1237C-1237D,U+1238C,U+1238E-1238F,U+12394,U+12400,U+12402-12411,U+12416,U+12419-1241E,U+1243A-1243D,U+12440-12441,U+12445-12449,U+1244C,U+1244F-12452,U+12454,U+12456-12457,U+1245A-1245C,U+12471-12473,U+100000-1000FF;font-display:swap}
+@font-face{font-family:"CU-OB";src:url(fonts/Santakku.woff2) format("woff2");unicode-range:U+12000-1254F;font-display:swap}
+@font-face{font-family:"CU-OBM";src:url(fonts/SantakkuM.woff2) format("woff2");unicode-range:U+12000-1254F;font-display:swap}
+@font-face{font-family:"CU-HA";src:url(fonts/UllikummiA.woff2) format("woff2");unicode-range:U+12000-1254F,U+100000-1000FF;font-display:swap}
+@font-face{font-family:"CU-HB";src:url(fonts/UllikummiB.woff2) format("woff2");unicode-range:U+12000-1254F;font-display:swap}
+@font-face{font-family:"CU-HC";src:url(fonts/UllikummiC.woff2) format("woff2");unicode-range:U+12000-1254F;font-display:swap}
+@font-face{font-family:"CU-NOTO";src:url(fonts/NotoSansCuneiform.woff2) format("woff2");unicode-range:U+12000-1254F;font-display:swap}
+@font-face{font-family:"CU-OPB";src:url(fonts/Bisitun.woff2) format("woff2");unicode-range:U+103A0-103DF;font-display:swap}
+@font-face{font-family:"CU-OPP";src:url(fonts/Persepolis.woff2) format("woff2");unicode-range:U+103A0-103DF;font-display:swap}
+@font-face{font-family:"CU-NOP";src:url(fonts/NotoSansOldPersian.woff2) format("woff2");unicode-range:U+103A0-103DF;font-display:swap}
+@font-face{font-family:"CU-NUG";src:url(fonts/NotoSansUgaritic.woff2) format("woff2");unicode-range:U+10380-1039F;font-display:swap}
+.fNA{font-family:"CU-NA","CU-NAX","CU-NOTO"}.fOB{font-family:"CU-OB","CU-OBX","CU-NOTO"}.fOBM{font-family:"CU-OBM","CU-OBMX","CU-OB","CU-OBX","CU-NOTO"}
+.fNA1{font-family:"CU-NA1","CU-NA","CU-NAX","CU-NOTO"}.fNA2{font-family:"CU-NA2","CU-NA","CU-NAX","CU-NOTO"}.fNA3{font-family:"CU-NA3","CU-NA","CU-NAX","CU-NOTO"}.fNA4{font-family:"CU-NA4","CU-NA","CU-NAX","CU-NOTO"}.fNA5{font-family:"CU-NA5","CU-NA","CU-NAX","CU-NOTO"}
+.fNB,.fNB1{font-family:"CU-NB","CU-NOTO"}
+.fHA{font-family:"CU-HA","CU-HAX","CU-NOTO"}.fHB{font-family:"CU-HB","CU-HBX","CU-HA","CU-HAX","CU-NOTO"}.fHC{font-family:"CU-HC","CU-HA","CU-HAX","CU-NOTO"}
+/* "assembled glyphs" off: published faces only */
+.noasm .fNA,.noasm .fNA1,.noasm .fNA2,.noasm .fNA3,.noasm .fNA4,.noasm .fNA5{font-family:"CU-NA","CU-NOTO"}.noasm .fOB{font-family:"CU-OB","CU-NOTO"}.noasm .fOBM{font-family:"CU-OBM","CU-OB","CU-NOTO"}
+.noasm .fHA{font-family:"CU-HA","CU-NOTO"}.noasm .fHB{font-family:"CU-HB","CU-HA","CU-NOTO"}.noasm .fHC{font-family:"CU-HC","CU-HA","CU-NOTO"}
+.fNOTO{font-family:"CU-NOTO"}.fOPB{font-family:"CU-OPB","CU-NOP"}.fOPP{font-family:"CU-OPP","CU-NOP"}.fNOP{font-family:"CU-NOP"}.fNUG{font-family:"CU-NUG"}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.mono{font-family:var(--f-mono);font-size:.86em}
+.muted{color:var(--muted)}
+.tr{font-family:var(--f-tr)}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;padding-block:18px 14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+.brand .mark{font-size:30px;line-height:1;color:var(--accent)}
+.brand h1{font-family:var(--f-tr);font-weight:700;font-size:24px;margin:0;letter-spacing:.01em;text-wrap:balance}
+.brand small{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;margin-left:auto;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tabs button{border:0;background:none;padding:6px 14px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:500;font-size:14px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.lang{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:13px}
+
+/* bench */
+.bench{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:920px){.bench{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.varchips{display:flex;flex-wrap:wrap;gap:6px}
+.vchip{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;text-align:left}
+.vchip .g{font-size:20px;line-height:1}
+.vchip .t{display:flex;flex-direction:column;line-height:1.15}
+.vchip .t b{font-weight:600;font-size:13px}
+.vchip .t span{font-size:11px;color:var(--muted)}
+.vchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:6px 12px;cursor:pointer;font-size:13px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+select.sm{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;font-size:13px}
+
+/* tablet */
+.tablet{margin-top:14px;background:var(--clay);border:1px solid var(--clay-edge);border-radius:18px 18px 22px 22px;min-height:150px;padding:18px 20px;
+  font-size:40px;line-height:1.45;word-break:break-all;cursor:text;position:relative;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -3px 8px rgba(0,0,0,.06)}
+.tablet .tok{border-radius:4px;cursor:pointer;padding:0 1px}
+.tablet .tok:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.tablet .tok.sel{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.tablet .tok.fb{text-decoration:underline dotted color-mix(in srgb,var(--carnelian) 70%,transparent);text-underline-offset:6px;text-decoration-thickness:2px}
+.tablet .ws{display:inline-block;width:.45em}
+.tablet .caret{display:inline-block;width:2px;height:.9em;background:var(--accent);vertical-align:-.1em;animation:blink 1.1s steps(1) infinite;margin:0 1px}
+.tablet .ph{font-family:var(--f-ui);font-size:14px;color:var(--muted);line-height:1.6;display:block}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tablet .caret{animation:none}}
+.translit{font-family:var(--f-tr);font-size:16px;margin-top:8px;color:var(--muted);min-height:1.5em;word-break:break-word}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 11px;cursor:pointer;font-size:13px;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.toast{font-size:12px;color:var(--accent);min-width:4em}
+.opt{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+
+/* composer */
+.composer{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+.comprow{display:flex;gap:10px;align-items:center}
+.badge{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);white-space:nowrap}
+#comp{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--bg);font-family:var(--f-tr);font-size:18px}
+#comp:focus{border-color:var(--accent);outline:none}
+.strokeview{display:flex;gap:3px;align-items:center;min-height:30px;flex-wrap:wrap;margin-top:8px}
+.strokeview .sk{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg)}
+.strokeview .sum{margin-left:8px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.keypad{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin-top:10px}
+.key{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 4px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.key:hover{border-color:var(--muted)}
+.key svg{width:34px;height:22px}
+.key .n{font-family:var(--f-ui);font-size:11.5px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.key .z{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.15}
+.key.bs{padding-inline:4px}
+.cands{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:74px;align-content:flex-start}
+.cand{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:5px 9px 4px;cursor:pointer;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:7px;align-items:center;max-width:100%}
+.cand .no{grid-row:1/3;font-family:var(--f-mono);font-size:11px;color:var(--muted);align-self:start;padding-top:3px}
+.cand .gl{font-size:30px;line-height:1.15}
+.cand .lb{grid-column:2;font-family:var(--f-tr);font-size:13px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:11em}
+.cand .lb i{font-style:normal;color:var(--muted);font-family:var(--f-mono);font-size:10.5px}
+.cand.hi{border-color:var(--accent);background:var(--accent-soft)}
+.cand.dim .gl{opacity:.55}
+.candnav{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.candnav button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:2px 9px;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.55}
+.hint kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
+
+/* sign card */
+.card h2{font-family:var(--f-tr);font-size:26px;margin:0;line-height:1.1}
+.card .sub{color:var(--muted);font-size:13px;margin-top:3px}
+.paleo{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:14px}
+.pcell{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;position:relative}
+.pcell .per{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:center;line-height:1.2;font-weight:600}
+.pcell .big{font-size:54px;line-height:1.1;min-height:60px;display:flex;align-items:center}
+.pcell svg.ov{width:100%;height:72px}
+.pcell .none{color:var(--muted);font-size:12px;height:60px;display:flex;align-items:center}
+.pcell .codes{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.pcell .gott{font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.pcell .edit{position:absolute;top:3px;right:4px;border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:2px}
+.dig{font-family:var(--f-mono);font-size:11px;font-weight:500;width:15px;height:17px;display:inline-grid;place-items:center;border-radius:4px;color:var(--bg)}
+.d1,.d8{background:var(--k1)}.d2,.d9{background:var(--k2)}.d3,.d7{background:var(--k3)}.d4,.d0{background:var(--k4)}.d5{background:var(--k5)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;margin-top:14px;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;word-break:break-word}
+.vals{font-family:var(--f-tr);font-size:15px;line-height:1.6}
+.vals .hl{color:var(--accent);font-weight:700}
+.tagrow{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:var(--bg);white-space:nowrap}
+.tag b{font-weight:600}
+.lnk{color:var(--accent)}
+.empty{color:var(--muted);font-size:14px;padding:24px 4px;line-height:1.6}
+.ovtoggle{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-top:8px}
+
+/* legend */
+.legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:560px){.legend{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* list view */
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.filters input[type=search]{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--bg);min-width:0;width:min(320px,100%)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;display:block}
+.tblwrap{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table.list{border-collapse:collapse;width:100%;font-size:13px;min-width:940px}
+table.list th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0}
+table.list td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.list td.g{font-size:30px;line-height:1.15;text-align:center;width:56px}
+table.list td.g.na{color:var(--line);font-size:14px}
+table.list tr:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent);cursor:pointer}
+table.list .vl{font-family:var(--f-tr);max-width:280px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px}
+dialog.sheet{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:16px;width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto}
+dialog.sheet::backdrop{background:rgba(10,12,16,.45)}
+
+/* about */
+.prose{max-width:72ch;font-size:15px;line-height:1.65;font-family:"CU-NOTO","CU-NUG",var(--f-ui)}
+.prose h2{font-family:var(--f-tr);font-size:24px;margin:28px 0 8px;text-wrap:balance}
+.prose h3{font-size:15px;margin:20px 0 6px}
+.prose svg{width:34px;height:22px;vertical-align:middle}
+.prose code{font-family:var(--f-mono);font-size:.85em;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.prose table{border-collapse:collapse;font-size:13.5px;margin:8px 0}
+.prose td,.prose th{border-bottom:1px solid var(--line);padding:5px 10px;text-align:left;vertical-align:top}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark fNA" aria-hidden="true">𒁾</span><div><h1>Ṭupšarru</h1><small data-i18n="tagline">Cuneiform input by reading or by wedge</small></div></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-view="input" data-i18n="tabInput">Write</button>
+      <button role="tab" aria-selected="false" data-view="list" data-i18n="tabList">Sign list</button>
+      <button role="tab" aria-selected="false" data-view="about" data-i18n="tabAbout">How it works</button>
+    </nav>
+    <button class="lang" id="langBtn" type="button">中文</button>
+  </header>
+
+  <section id="view-input">
+    <div class="bench">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <span class="label" data-i18n="script">Script &amp; period</span>
+          <span class="row" id="styleWrap" hidden><span class="label" data-i18n="style">Font</span><select class="sm" id="styleSel"></select></span>
+        </div>
+        <div class="varchips" id="varchips"></div>
+        <label class="opt" id="asmWrap" style="margin-top:8px" hidden><input type="checkbox" id="optAsm" checked> <span data-i18n="optAsm">Include glyphs assembled from SVG exports</span></label>
+
+        <div class="tablet" id="tablet" tabindex="-1" aria-label="Text"></div>
+        <div class="translit" id="translit"></div>
+        <div class="actions">
+          <button class="btn primary" id="cpU" type="button" data-i18n="copyU">Copy Unicode</button>
+          <button class="btn" id="cpT" type="button" data-i18n="copyT">Copy transliteration</button>
+          <button class="btn" id="cpH" type="button" data-i18n="copyH">Copy with fonts (HTML)</button>
+          <button class="btn" id="clr" type="button" data-i18n="clear">Clear</button>
+          <span class="toast" id="toast" role="status"></span>
+          <label class="opt" style="margin-left:auto"><input type="checkbox" id="optSpace" checked> <span data-i18n="optSpace">word spaces in Unicode</span></label>
+        </div>
+
+        <div class="composer">
+          <div class="comprow">
+            <div class="seg" role="group" aria-label="Input mode">
+              <button type="button" id="mRead" aria-pressed="true" data-i18n="modeRead">Reading</button>
+              <button type="button" id="mStroke" aria-pressed="false" data-i18n="modeStroke">Strokes</button>
+            </div>
+            <input id="comp" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Compose">
+          </div>
+          <div id="strokeArea" hidden>
+            <div class="strokeview" id="strokeview"></div>
+            <div class="keypad" id="keypad"></div>
+          </div>
+          <div class="cands" id="cands" role="listbox"></div>
+          <div class="candnav" id="candnav"></div>
+          <div class="hint" id="hint"></div>
+        </div>
+      </div>
+
+      <aside class="panel card" id="detail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="view-list" hidden>
+    <div class="panel">
+      <div class="filters">
+        <input type="search" id="lq" data-i18n-ph="listSearch" placeholder="Search name, value, code point, MZL/HZL number…">
+        <label class="opt"><span data-i18n="block">Block</span>
+          <select class="sm" id="lblock">
+            <option value="cun" data-i18n="bAllCun">All cuneiform</option>
+            <option value="xsux" data-i18n="bXsux">Cuneiform (U+12000)</option>
+            <option value="num" data-i18n="bNum">Numbers &amp; punctuation (U+12400)</option>
+            <option value="ed" data-i18n="bEd">Early Dynastic (U+12480)</option>
+            <option value="acn" data-i18n="bAcn">Archaic numerals, Unicode 18 (U+12550)</option>
+            <option value="pua" data-i18n="bPua">Ullikummi PUA signs</option>
+            <option value="seq" data-i18n="bSeq">Sign sequences &amp; compounds</option>
+            <option value="op" data-i18n="bOp">Old Persian</option>
+            <option value="ug" data-i18n="bUg">Ugaritic</option>
+          </select></label>
+        <label class="opt"><span data-i18n="has">Has form in</span>
+          <select class="sm" id="lhas">
+            <option value="" data-i18n="any">any</option>
+            <option value="OB">Old Babylonian</option><option value="HA">Hittite</option><option value="NA">Neo-Assyrian</option><option value="NB">Neo-Babylonian</option>
+            <option value="HV" data-i18n="hitVar">Hittite variants B/C</option><option value="none" data-i18n="noVan">none of Vanséveren's fonts</option>
+          </select></label>
+        <label class="opt"><span data-i18n="sort">Sort</span>
+          <select class="sm" id="lsort"><option value="cp" data-i18n="sCp">code point</option><option value="mzl">MZL</option><option value="hzl">HZL</option><option value="name" data-i18n="sName">name</option></select></label>
+      </div>
+      <div class="stats" id="lstats"></div>
+      <div class="tblwrap"><table class="list" id="ltable"></table></div>
+      <div class="pager" id="lpager"></div>
+    </div>
+    <dialog class="sheet" id="sheet"><div id="sheetBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sheetClose" type="button" data-i18n="close">Close</button></div></dialog>
+  </section>
+
+  <section id="view-about" hidden>
+    <div class="panel prose" id="about"></div>
+  </section>
+</div>
+
+<script src="data.js" charset="utf-8"></script>
+<script>
+"use strict";
+const D = window.CUNEI, E = D.entries, GL = D.glyph;
+const $ = s => document.querySelector(s);
+const store = {get(k,d){try{const v=localStorage.getItem('tup.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+               set(k,v){try{localStorage.setItem('tup.'+k,JSON.stringify(v))}catch(e){}}};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hex = ch => ch.codePointAt(0).toString(16).toUpperCase();
+
+/* ------------------------------------------------------------------ i18n */
+const I18N = {
+ en:{tagline:'Cuneiform input by reading or by wedge',tabInput:'Write',tabList:'Sign list',tabAbout:'How it works',script:'Script & period',style:'Font',
+  copyU:'Copy Unicode',copyT:'Copy transliteration',copyH:'Copy with fonts (HTML)',clear:'Clear',optSpace:'word spaces in Unicode',optAsm:'Include glyphs assembled from SVG exports (Neo-Assyrian variants ~b…~f, signs the published fonts lack)',modeRead:'Reading',modeStroke:'Strokes',
+  copied:'Copied',cleared:'Cleared',undo:'Undo',
+  phRead:'Type a value: lugal, du3, sza, ha-al, {d}, KAxME…',phStroke:'Type wedges: 1 horizontal · 2 vertical · 3 oblique / · 4 oblique \\ · 5 Winkelhaken · 6 any',
+  tabletEmpty:'Your text appears here. Type a reading below and press Space, or switch to Strokes and count the wedges.',
+  hintRead:'<kbd>Space</kbd> takes the first candidate and ends the word · <kbd>-</kbd> <kbd>.</kbd> take it and keep the word going · <kbd>Shift</kbd>+<kbd>1–9</kbd> picks a candidate · <kbd>←</kbd><kbd>→</kbd> move · <kbd>Enter</kbd> takes the highlighted one · <kbd>Tab</kbd> switches to strokes. š = sz, sh or c · ṣ = s, · ṭ = t, · ḫ = h · ŋ = j · indices as digits (du3) or accents (dù). Capitals search sign names.',
+  hintStroke:'Count the wedges you see, in any order. Order left→right helps ranking but is never required. <kbd>Space</kbd>/<kbd>Enter</kbd> take the highlighted sign · <kbd>Shift</kbd>+<kbd>1–9</kbd> pick · <kbd>Tab</kbd> back to readings. Letters work too: h v o w (horizontal, vertical, oblique, Winkelhaken) or Gottstein a b c d. With head direction on, 7 8 9 0 add ↗ ← ↑ ↖; off, they fold into 3 1 2 4.',
+  hintAlpha:'Type the transliteration; signs are written as soon as the letters are unambiguous. <kbd>Space</kbd> writes the word divider.',
+  exact:'exact count',page:'page',noCand:'No sign matches yet.',more:'more',fine:'head direction (9 keys)',
+  vREF:'Unicode reference',vREFs:'Noto · all periods',vOB:'Old Babylonian',vOBs:'Santakku',vHIT:'Hittite',vHITs:'Boğazköy script · Ullikummi',vNA:'Neo-Assyrian',vNAs:'Assurbanipal',vNB:'Neo-Babylonian',vNBs:'Esagil',vOP:'Old Persian',vOPs:'Bisitun / Persepolis',vUG:'Ugaritic',vUGs:'Noto Ugaritic',
+  pRef:'Unicode ref.',pOB:'Old Bab.',pOBM:'OB lapidary',pHA:'Hittite A',pHB:'Hittite B',pHC:'Hittite C',pNA:'Neo-Ass.',pNB:'Neo-Bab.',pOPB:'Bisitun',pOPP:'Persepolis',pNOP:'Noto',pNUG:'Noto',
+  showWedges:'Show detected wedges',codePoint:'Code point',uname:'Unicode name',lists:'Sign lists',attest:'Attested in',values:'Values (OSL)',varVals:'Values in this period',
+  forms:'Forms',links:'Links',notInFont:'not in this font',edit:'Correct this stroke code',noSign:'Pick a candidate or click a sign on the tablet to see it here, laid out across the periods.',
+  strokeNote:'Stroke codes are read automatically from each font\'s glyph and can miss small wedges drawn without a head. ✎ lets you correct one; corrections stay in this browser.',
+  exportCorr:'Copy my corrections',noCorr:'No corrections yet.',enterCode:'New code (digits 1–5, or 7 8 9 0 for ↗ ← ↑ ↖):',save:'Save',cancel:'Cancel',reset:'Reset',
+  listSearch:'Search name, value, code point, MZL/HZL number…',block:'Block',bAllCun:'All cuneiform',bXsux:'Cuneiform (U+12000)',bNum:'Numbers & punctuation (U+12400)',bEd:'Early Dynastic (U+12480)',bAcn:'Archaic numerals, Unicode 18 (U+12550)',bPua:'Ullikummi PUA signs',bSeq:'Sign sequences & compounds',bOp:'Old Persian',bUg:'Ugaritic',
+  has:'Has form in',any:'any',hitVar:'variant forms (any period)',noVan:'none of Vanséveren\'s fonts',sort:'Sort',sCp:'code point',sName:'name',close:'Close',
+  sTotal:'entries shown',sCps:'code points',sNA:'with NA form',sNB:'with NB form',sOB:'with OB form',sHIT:'with Hittite form',sStroke:'stroke-coded forms',
+  cSign:'Sign',cName:'Name',cCp:'Code point',cVals:'Values',cTags:'Attested in',prev:'Previous',next:'Next',
+  insert:'Insert',fallback:'shown in the reference font: this font has no glyph for it',
+  sources:'Sources'},
+ zh:{tagline:'按读音或按楔形笔画输入楔形文字',tabInput:'书写',tabList:'字表',tabAbout:'说明',script:'文字与时期',style:'字体',
+  copyU:'复制 Unicode',copyT:'复制转写',copyH:'复制带字体 (HTML)',clear:'清空',optSpace:'Unicode 中保留词间空格',optAsm:'包含由 SVG 字形拼成的补充字形（新亚述异体 ~b…~f，以及原版字体里没有的字）',modeRead:'读音',modeStroke:'笔画',
+  copied:'已复制',cleared:'已清空',undo:'撤销',
+  phRead:'输入读音：lugal、du3、sza、ha-al、{d}、KAxME……',phStroke:'输入楔形：1 横 2 竖 3 撇 4 捺 5 折 · 6 通配',
+  tabletEmpty:'文字会显示在这里。在下方输入读音后按空格；或切换到“笔画”，数一数字里有几种楔。',
+  hintRead:'<kbd>空格</kbd> 选第一个候选并结束一个词 · <kbd>-</kbd> <kbd>.</kbd> 选字并继续同一个词 · <kbd>Shift</kbd>+<kbd>1–9</kbd> 选候选 · <kbd>←</kbd><kbd>→</kbd> 移动 · <kbd>Enter</kbd> 选高亮候选 · <kbd>Tab</kbd> 切换到笔画。š 可打 sz、sh 或 c · ṣ = s, · ṭ = t, · ḫ = h · ŋ = j · 下标用数字 (du3) 或重音 (dù)。大写字母按字名检索。',
+  hintStroke:'按你看到的楔数输入，顺序不限；从左到右的顺序只用来排序。<kbd>空格</kbd>/<kbd>Enter</kbd> 选高亮的字 · <kbd>Shift</kbd>+<kbd>1–9</kbd> 选候选 · <kbd>Tab</kbd> 回到读音。也可以用字母：h s p n z（横竖撇捺折）或 Gottstein 的 a b c d。打开“区分楔头方向”后 7 8 9 0 分别是 ↗ ← ↑ ↖；关闭时它们并入 3 1 2 4。',
+  hintAlpha:'直接输入转写，字母一旦没有歧义就会自动成字。<kbd>空格</kbd> 写入分词符。',
+  exact:'笔画数完全一致',page:'页',noCand:'暂无匹配。',more:'更多',fine:'区分楔头方向（9 键）',
+  vREF:'Unicode 参考字形',vREFs:'Noto · 不分时期',vOB:'古巴比伦',vOBs:'Santakku',vHIT:'赫梯',vHITs:'Boğazköy 字体 · Ullikummi',vNA:'新亚述',vNAs:'Assurbanipal',vNB:'新巴比伦',vNBs:'Esagil',vOP:'古波斯',vOPs:'Bisitun / Persepolis',vUG:'乌加里特',vUGs:'Noto Ugaritic',
+  pRef:'Unicode 参考',pOB:'古巴比伦',pOBM:'古巴比伦碑铭体',pHA:'赫梯 A',pHB:'赫梯 B',pHC:'赫梯 C',pNA:'新亚述',pNB:'新巴比伦',pOPB:'Bisitun',pOPP:'Persepolis',pNOP:'Noto',pNUG:'Noto',
+  showWedges:'显示识别出的楔',codePoint:'码位',uname:'Unicode 名称',lists:'字表编号',attest:'见于',values:'读音 (OSL)',varVals:'该时期的读音',
+  forms:'异体',links:'链接',notInFont:'此字体无此字',edit:'修正这个笔画码',noSign:'选中一个候选，或点击泥板上的字，这里会按时期并排显示它的字形。',
+  strokeNote:'笔画码是从每种字体的字形里自动读出的；没有楔头三角的小楔可能漏掉。点 ✎ 可以修正，修正只保存在本浏览器。',
+  exportCorr:'复制我的修正',noCorr:'还没有修正。',enterCode:'新笔画码（1–5；7 8 9 0 = ↗ ← ↑ ↖）：',save:'保存',cancel:'取消',reset:'恢复',
+  listSearch:'检索字名、读音、码位、MZL/HZL 编号……',block:'区块',bAllCun:'全部楔形文字',bXsux:'楔形文字 (U+12000)',bNum:'数字与标点 (U+12400)',bEd:'早王朝楔形文字 (U+12480)',bAcn:'古楔形数字，Unicode 18 (U+12550)',bPua:'Ullikummi 私用区字',bSeq:'字组与复合字',bOp:'古波斯文',bUg:'乌加里特文',
+  has:'字体中有',any:'不限',hitVar:'有异体（任一时期）',noVan:'Vanséveren 字体中都没有',sort:'排序',sCp:'码位',sName:'字名',close:'关闭',
+  sTotal:'条显示中',sCps:'个码位',sNA:'有新亚述字形',sNB:'有新巴比伦字形',sOB:'有古巴比伦字形',sHIT:'有赫梯字形',sStroke:'个有笔画码的字形',
+  cSign:'字形',cName:'字名',cCp:'码位',cVals:'读音',cTags:'见于',prev:'上一页',next:'下一页',
+  insert:'插入',fallback:'该字体缺此字，以参考字体显示',
+  sources:'来源'}
+};
+let LANG = store.get('lang', (navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
+function applyI18n(){
+  document.documentElement.lang = LANG==='zh' ? 'zh-Hans' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent = t(el.dataset.i18n)});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder = t(el.dataset.i18nPh)});
+  $('#langBtn').textContent = LANG==='zh' ? 'English' : '中文';
+}
+
+/* ------------------------------------------------------------------ varieties */
+const VARS = [
+ {id:'REF', font:'NOTO', strokes:['NOTO'], data:null, script:'cun', g:'𒀭'},
+ {id:'OB',  font:'OB', styles:[['OB','Santakku'],['OBM','SantakkuM']], strokes:['OB'], data:'OB', script:'cun', g:'𒀭'},
+ {id:'HIT', font:'HA', strokes:['HA','HB','HC'], variants:['HB','HC'], data:'HIT', script:'cun', g:'𒀭'},
+ {id:'NA',  font:'NA', strokes:['NA','NA1','NA2','NA3','NA4','NA5'], variants:['NA1','NA2','NA3','NA4','NA5'], data:'NA', script:'cun', g:'𒀭'},
+ {id:'NB',  font:'NB', strokes:['NB','NB1'], variants:['NB1'], data:null, script:'cun', g:'𒀭'},
+ {id:'OP',  font:'OPB', styles:[['OPB','Bisitun'],['OPP','Persepolis']], strokes:['OPB'], script:'op', g:'𐎠'},
+ {id:'UG',  font:'NUG', strokes:['NUG'], script:'ug', g:'𐎀'},
+];
+const PERIOD_FONTS = {cun:['NOTO','OB','OBM','HA','HB','HC','NA','NA1','NA2','NA3','NA4','NA5','NB','NB1'], op:['OPB','OPP','NOP'], ug:['NUG']};
+const FORM_LETTER = {HB:'B', HC:'C', OBM:'M', NA1:'B', NA2:'C', NA3:'D', NA4:'E', NA5:'F', NB1:'B'};
+const VARIANTS_OF = {HA:['HB','HC'], NA:['NA1','NA2','NA3','NA4','NA5'], NB:['NB1']};     // same code point, other attested shape
+const IS_VARIANT = new Set(Object.values(VARIANTS_OF).flat());
+/* Glyphs assembled from the per-glyph SVG exports are not part of the published font files: code points a published face lacks
+   sit in a companion face (SUPP), Neo-Assyrian variant forms in sibling faces (ASM_FACES). One option switches them all off. */
+const SUPP = {NA:'NAX', OB:'OBX', OBM:'OBMX', HA:'HAX', HB:'HBX'};
+const ASM_FACES = new Set(['NA1','NA2','NA3','NA4','NA5']);
+let ASM = store.get('asm', true);
+document.documentElement.classList.toggle('noasm', !ASM);
+const VANS = ['NA','NB','OB','OBM','HA','HB','HC'];
+function perLabel(fk){
+  if (fk==='NOTO') return t('pRef');
+  if (/\d$/.test(fk)) return t('p'+fk.replace(/\d$/,''))+' '+FORM_LETTER[fk].toLowerCase();
+  return t('p'+fk);
+}
+const candFont = c => (c.form && c.fk) ? c.fk : STYLE;
+let VAR = VARS.find(v=>v.id===store.get('var','NA')) || VARS[3];
+let STYLE = store.get('style.'+VAR.id, VAR.font);
+let MODE = store.get('mode','read');
+
+function hasGlyph(ch, fk){
+  const g=GL[hex(ch)]; if (!g || (!ASM && ASM_FACES.has(fk))) return false;
+  return g.f.includes(fk) || (ASM && !!SUPP[fk] && g.f.includes(SUPP[fk]));
+}
+function covered(c, fk){ for (const ch of c) if (!hasGlyph(ch, fk)) return false; return true }
+/* a face may keep a variant form in one of its private-use slots instead of a sibling face: draw that slot, keep the standard code point in the text */
+function dsp(c, fk){ let out=''; for (const ch of c){ const g=GL[hex(ch)], a=g&&g.a&&g.a[fk]; out += a ? String.fromCodePoint(parseInt(a,16)) : ch } return out }
+
+/* ------------------------------------------------------------------ normalisation */
+const SUBD = {'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','ₓ':'x'};
+const ACC = {'á':['a',2],'é':['e',2],'í':['i',2],'ú':['u',2],'à':['a',3],'è':['e',3],'ì':['i',3],'ù':['u',3]};
+const LMAP = {'š':'sz','ṣ':'s,','ṭ':'t,','ḫ':'h','ŋ':'j','ĝ':'j','ś':"s'",'ʾ':"'",'ʿ':'`','ā':'a','ē':'e','ī':'i','ū':'u','â':'a','ê':'e','î':'i','û':'u','ḥ':'h','ẓ':'z,','ṯ':'t_','ḏ':'d_','ġ':'g_','×':'x','·':'.'};
+function fold(s){
+  s = s.normalize('NFC').replace(/g̃/g,'j').toLowerCase();
+  let out='', acc=0;
+  for (const ch of s){
+    if (SUBD[ch]!==undefined){ out+=SUBD[ch]; continue }
+    if (ACC[ch]){ out+=ACC[ch][0]; acc=ACC[ch][1]; continue }
+    out += LMAP[ch]!==undefined ? LMAP[ch] : ch;
+  }
+  return {s:out.replace(/[?!*°#\[\]⸢⸣<>{}|"]/g,''), acc};
+}
+function splitIdx(s, acc){
+  if (/^[0-9]+$/.test(s)) return {b:s, i:1, ex:false};
+  const m = s.match(/^(.*?[a-z'`,_)])(\d+|x)$/);
+  if (m) return {b:m[1], i:m[2]==='x'?99:parseInt(m[2],10), ex:true};
+  if (acc) return {b:s, i:acc, ex:true};
+  return {b:s, i:1, ex:false};
+}
+function normVal(v){ const f=fold(v); return splitIdx(f.s.replace(/\s+/g,''), f.acc) }
+function normInput(raw){
+  let s = raw.trim().replace(/s\^/g,'š').replace(/S\^/g,'Š').replace(/sh/g,'š').replace(/SH/g,'Š').replace(/ş/g,'ṣ').replace(/ţ/g,'ṭ').replace(/g~/g,'ŋ');
+  if (VAR.script==='cun') s = s.replace(/c/g,'š').replace(/C/g,'Š');
+  const f = fold(s); return splitIdx(f.s, f.acc);
+}
+const nameKey = n => fold(n.replace(/[|]/g,'')).s.replace(/\s+/g,'');
+
+/* pretty-print a typed value into conventional transliteration */
+function prettyValue(raw){
+  let s = raw.replace(/sz|sh|s\^|c/g,'š').replace(/SZ|SH|S\^|C/g,'Š').replace(/s,|s\./g,'ṣ').replace(/S,/g,'Ṣ').replace(/t,|t\./g,'ṭ').replace(/T,/g,'Ṭ').replace(/h/g,'ḫ').replace(/H/g,'Ḫ').replace(/j/g,'ŋ');
+  return s.replace(/(\D)(\d+)$/,(m,a,d)=>a+[...d].map(x=>'₀₁₂₃₄₅₆₇₈₉'[x]).join('')).replace(/x$/,'ₓ');
+}
+
+/* ------------------------------------------------------------------ indices */
+const VIDX = new Map(), NIDX = new Map(), OPKEYS = new Map(), UGKEYS = new Map();
+const addTo = (m,k,v)=>{ let a=m.get(k); if(!a) m.set(k,a=[]); a.push(v) };
+const COMMON = new Float32Array(E.length);
+const PRIMARY = new Map();   // character string -> preferred entry index
+E.forEach((e,ix)=>{
+  const L=e.L||{}, V=e.V||{};
+  let c=0; if (V.NA&&V.NA.v) c+=1.2; if (V.OB&&V.OB.v) c+=1; if (V.HIT&&(V.HIT.v||V.HIT.sum)) c+=1;
+  if (L.ASY||L.SYA) c+=1; if (L.HZL) c+=.4; c += Math.min((e.v||[]).length,24)/24;
+  COMMON[ix]=c;
+  const p = PRIMARY.get(e.c);
+  const rank = k => ({s:0,op:0,ug:0,pua:1,x:2,q:3,w:4,f:5})[k] ?? 6;
+  if (p===undefined || rank(e.k) < rank(E[p].k)) PRIMARY.set(e.c, ix);
+  if (e.k==='op'){ for (const v of e.v) addTo(OPKEYS, v, ix); return }
+  if (e.k==='ug'){ addTo(UGKEYS, e.n, ix); return }
+  for (const v of e.v||[]){ const n=normVal(v); if(n.b) addTo(VIDX,n.b,{e:ix,i:n.i,raw:v,src:'osl'}) }
+  for (const v of e.a||[]){ const n=normVal(v); if(n.b) addTo(VIDX,n.b,{e:ix,i:n.i,raw:v,src:'akk'}) }
+  for (const k of ['NA','OB','HIT']){
+    for (const v of (V[k]&&V[k].v)||[]){ if(/[A-ZŠṢṬḪ]/.test(v)) continue; const n=normVal(v); if(n.b) addTo(VIDX,n.b,{e:ix,i:n.i,raw:v,src:k}) }
+  }
+  for (const v of (V.HIT&&V.HIT.sum)||[]){ const n=normVal(v); if(n.b) addTo(VIDX,n.b,{e:ix,i:n.i,raw:v,src:'SUM'}) }
+  addTo(NIDX, nameKey(e.n), ix);
+  for (const k of ['NA','OB','HIT']){ const nm=V[k]&&V[k].nm; if(nm) for (const part of nm.split(/[()\s,;]+/)) if(part.length>1) addTo(NIDX, nameKey(part), ix) }
+});
+/* Old Persian and Ugaritic typing keys */
+const OP_ALIAS = {'xa':['kha','ḫa'],'ca':['ča','cha'],'θa':['tha','ϑa'],'ša':['sha','sza','sa^'],'ça':['ssa','tra','c,a'],'AM₁':['AM1'],'AM₂':['AM2'],'AMha':['AMha','AMHA'],'XŠ':['XS','XSZ','XSH'],'DH₁':['DH1'],'DH₂':['DH2'],'BG':['BG'],'BU':['BU'],':':[':']};
+const ALPHA = {op:new Map(), ug:new Map()};
+for (const [v,ixs] of OPKEYS){
+  const ix=ixs[0], e=E[ix];
+  if (v!==e.n && v!==':' && !/^\d+$/.test(v)) continue;          // whole-word readings are shown, not typed
+  const logo = /[A-Z]/.test(e.n);
+  const keys=[logo ? e.n : v, ...(OP_ALIAS[e.n]||[])];
+  for(const k of keys) if(!ALPHA.op.has(k)) ALPHA.op.set(k,ix);
+}
+const UG_ALIAS = {'ʾa':['a',"'a"],'ʾi':['i',"'i"],'ʾu':['u',"'u"],'ḫ':['x','kh','h_'],'ḥ':['h.','h,','H'],'ṭ':['t.','t,','T'],'š':['sz','sh','c','š'],'ḏ':['dh','d_'],'ẓ':['z.','z,','Z'],'ʿ':['`','ʿ'],'ṣ':['s.','s,','S'],'ṯ':['th','t_'],'ġ':['gh','g_'],'s̀':['s2','ś'],'word divider':[':','.']};
+for (const [v,ixs] of UGKEYS){ const keys=[v, ...(UG_ALIAS[v]||[])]; for(const k of keys) ALPHA.ug.set(k, ixs[0]) }
+
+/* ------------------------------------------------------------------ candidates: readings */
+const DET = {d:'AN',m:'DIŠ',f:'MUNUS',mi:'MUNUS',ki:'KI',kur:'KUR',uru:'URU',lu2:'LU₂',gisz:'GIŠ',gesz:'GIŠ',mesz:'MEŠ (ME-EŠ)',tug2:'TUG₂',na4:'|NI.UD|',u2:'U₂',kusz:'KUŠ',dug:'DUG',urudu:'URUDU',muszen:'MUŠEN',id2:'|A.ENGUR|',iti:'|UD×(U.U.U)|',hi:'HI',ha:'HA',sar:'SAR',zabar:'|UD.KA.BAR|',e2:'E₂',munus:'MUNUS',disz:'DIŠ',ansze:'ANŠE',ku6:'KU₆',kasz:'KAŠ',gi:'GI',siki:'SIK₂',sza:'ŠA',uzu:'UZU',ugula:'PA'};
+const BADCH = /[\u0000-\uFFFF]|[\u{F0000}-\u{FFFFD}]/u;   // placeholders (X), private-use encodings no bundled font draws
+const usable = e => !BADCH.test(e.c) && (e.k!=='pua' || VAR.id==='HIT');
+function entryScore(e, ix){
+  let s=0; const fk=STYLE;
+  if (!covered(e.c, fk)) s+=2.5;
+  s += ({f:.7,w:1.3,x:.4,q:.2,pua:.3})[e.k]||0;
+  if (e.dep) s+=2;
+  if ([...e.c].length>1) s+=.4;
+  if (VAR.data && e.V && e.V[VAR.data]) s-=1;
+  return s - COMMON[ix]*.55;
+}
+function idxScore(i, q){
+  if (q.ex) return i===q.i ? 0 : 6 + Math.min(Math.abs(i-q.i),6)*.3;
+  return i===99 ? 4.5 : Math.min((i-1)*.55, 5);
+}
+function srcScore(src){
+  if (VAR.data && src===VAR.data) return -1.6;
+  if (VAR.id==='HIT' && src==='SUM') return -1.5;
+  return 0;
+}
+function readingCands(raw){
+  if (VAR.script!=='cun') return alphaCands(raw);
+  const det = /^\{.*\}$/.test(raw);
+  const q0 = raw.replace(/[{}]/g,'');
+  if (!q0) return [];
+  const upper = /[A-ZŠṢṬḪ]/.test(q0) && !/^[A-Z][a-z]/.test(q0);
+  const q = normInput(q0);
+  const best = new Map();
+  const push = (ix, score, reading, form='') => {
+    const key = E[ix].c+'|'+form;
+    const o = best.get(key);
+    if (!o || score<o.score) best.set(key,{ix,score,reading,form,det});
+  };
+  const detName = det ? DET[q.b+(q.ex?q.i:'')] || DET[q.b] : null;
+  for (const it of VIDX.get(q.b)||[]){
+    const e=E[it.e]; if (!usable(e)) continue;
+    let s = idxScore(it.i,q)+srcScore(it.src)+entryScore(e,it.e)+(upper?2:0);
+    const nk0 = nameKey(e.n);
+    if (nk0===q.b && it.i===1 && (!q.ex || q.i===1)) s-=1.6;            // A for "a", NI for "ni"
+    if (q.ex && nk0===q.b+q.i && it.i===q.i) s-=1;                        // LU₂ for "lu2"
+    if (detName && e.n===detName) s-=6;
+    push(it.e, s, it.raw);
+  }
+  const nk = nameKey(q0);
+  for (const ix of NIDX.get(nk)||[]) if (usable(E[ix])) push(ix, (upper?-5:1.5)+entryScore(E[ix],ix), E[ix].n);
+  if (best.size<45 && q.b.length>=1){
+    for (const [b,items] of VIDX){
+      if (b.length<=q.b.length || !b.startsWith(q.b)) continue;
+      for (const it of items) if (usable(E[it.e])) push(it.e, 11+(b.length-q.b.length)*.7+idxScore(it.i,{ex:false})+srcScore(it.src)+entryScore(E[it.e],it.e), it.raw);
+    }
+  }
+  if (upper || best.size<20){
+    for (const [k,ixs] of NIDX){
+      if (k.length<=nk.length || !k.startsWith(nk)) continue;
+      for (const ix of ixs) if (usable(E[ix])) push(ix, (upper?3:14)+(k.length-nk.length)*.4+entryScore(E[ix],ix), E[ix].n);
+    }
+  }
+  let out=[...best.values()].sort((a,b)=>a.score-b.score).slice(0,72);
+  if (VAR.variants) out = withVariants(out);
+  return out;
+}
+function withVariants(list){
+  const out=[];
+  for (const c of list){
+    out.push(c);
+    const ch=E[c.ix].c;
+    if ([...ch].length===1 && !c.form){
+      for (const fk of VAR.variants) if (hasGlyph(ch,fk)) out.push({...c, form:FORM_LETTER[fk], fk, score:c.score+.01});
+    }
+  }
+  return out;
+}
+/* Old Persian / Ugaritic: greedy transliteration keys */
+function alphaKeys(){ return ALPHA[VAR.script] }
+function alphaCands(raw){
+  const m = alphaKeys(); const q = raw.trim(); if(!q) return [];
+  const out=[]; const seen=new Set();
+  const add=(k,ix,s)=>{ if(seen.has(ix)) return; seen.add(ix); out.push({ix,score:s,reading:E[ix].n,form:''}) };
+  if (m.has(q)) add(q,m.get(q),0);
+  for (const [k,ix] of m) if (k.startsWith(q) && k!==q) add(k,ix,1+k.length-q.length);
+  for (const [k,ix] of m) if (k.toLowerCase()===q.toLowerCase() || (k.toLowerCase().startsWith(q.toLowerCase()) && /[A-Z]/.test(k))) add(k,ix,.5+k.length-q.length);
+  return out.sort((a,b)=>a.score-b.score);
+}
+
+/* ------------------------------------------------------------------ candidates: strokes */
+const KEYMAP = {'1':'1','2':'2','3':'3','4':'4','5':'5','6':'?','?':'?','*':'?','7':'7','8':'8','9':'9','0':'0','h':'1','s':'2','p':'3','n':'4','z':'5','t':'7','b':'1','a':'2','d':'3','c':'5','v':'2','o':'3','w':'5'};
+const FOLD = {'7':'3','8':'1','9':'2','0':'4'};
+const ARROW = {'1':'→','2':'↓','3':'↙','4':'↘','5':'∢','7':'↗','8':'←','9':'↑','0':'↖','?':'?'};
+const fold5 = c => [...c].map(d=>FOLD[d]||d).join('');
+let FINE = store.get('fine', false);
+let OVR = store.get('ovr', {});
+function codeOf(fk, hx){ return (OVR[fk]&&OVR[fk][hx]) || (GL[hx].s[fk]||{}).w || '' }
+function code8Of(fk, hx){ const s=GL[hx].s[fk]||{}; return (OVR[fk]&&OVR[fk][hx]) || s.w8 || s.w || '' }
+const formCache = {};
+function strokeForms(){
+  const key = VAR.id;
+  if (formCache[key]) return formCache[key];
+  const out=[];
+  for (const [hx,g] of Object.entries(GL)){
+    if (!g.s) continue;
+    for (const fk of VAR.strokes){
+      if (!g.s[fk]) continue;
+      const ch = String.fromCodePoint(parseInt(hx,16));
+      if (!hasGlyph(ch, fk)) continue;
+      const ix = PRIMARY.get(ch); if (ix===undefined) continue;
+      out.push({hx, ch, fk, ix});
+    }
+  }
+  return formCache[key]=out;
+}
+function counts(code){ const c=[0,0,0,0,0,0,0,0,0,0]; for (const d of code) if(d!=='?') c[+d]++; return c }
+/* count-vector distance: exact matches first, then cheap swaps (1↔8, 2↔9, 3↔7, 4↔0), then swaps inside the oblique/hook family */
+const CHEAP=[[1,8],[2,9],[3,7],[4,0]], FAM=[3,4,5,7,0];
+function cvDist(qc, cc, wild){
+  const rq=qc.slice(), rc=cc.slice(); let sub=0;
+  for (let k=0;k<10;k++){ const m=Math.min(rq[k],rc[k]); rq[k]-=m; rc[k]-=m }
+  for (const [a,b] of CHEAP){ let m=Math.min(rq[a],rc[b]); rq[a]-=m; rc[b]-=m; sub+=m*.6; m=Math.min(rq[b],rc[a]); rq[b]-=m; rc[a]-=m; sub+=m*.6 }
+  let qr=FAM.reduce((t,k)=>t+rq[k],0), cr=FAM.reduce((t,k)=>t+rc[k],0); const f=Math.min(qr,cr); sub+=f*.9;
+  let miss=rq[1]+rq[2]+rq[8]+rq[9]+(qr-f), extra=rc[1]+rc[2]+rc[8]+rc[9]+(cr-f);
+  const w=Math.min(wild,extra); extra-=w; miss+=wild-w;
+  return {miss,extra,sub};
+}
+function strokeCands(seq){
+  if (!seq) return [];
+  const qc=counts(seq); const wild=[...seq].filter(d=>d==='?').length;
+  const typed = seq.length;
+  const prefixRe = new RegExp('^'+seq.replace(/\?/g,'.'));
+  const out=[];
+  for (const f of strokeForms()){
+    const code5 = codeOf(f.fk,f.hx), code8 = code8Of(f.fk,f.hx); if (!code5) continue;
+    // match against the code the mode asks for, but also accept the other reading of the same glyph
+    const codes = FINE ? [code8, code5] : [code5, fold5(code8)];
+    let best=null, code=codes[0];
+    for (const c of codes){ const r=cvDist(qc, counts(c), wild); if (!best || r.miss*4+r.sub*.9+r.extra*1.05 < best.miss*4+best.sub*.9+best.extra*1.05){ best=r; code=c } }
+    const {miss,extra,sub}=best;
+    if (miss > (typed>=5?1:0)) continue;
+    let score = miss*4 + sub*.9 + extra*1.05;
+    if (prefixRe.test(code)) score -= .8;
+    score -= Math.min(COMMON[f.ix],3)*.45;
+    if (IS_VARIANT.has(f.fk)) score += .15;
+    out.push({ix:f.ix, score, reading:E[f.ix].n, form:(VAR.variants&&VAR.variants.includes(f.fk))?FORM_LETTER[f.fk]:'', fk:f.fk, code, exact:!miss&&!extra&&!sub});
+  }
+  out.sort((a,b)=>a.score-b.score);
+  const seen=new Set(), res=[];
+  for (const c of out){ const k=VAR.variants?E[c.ix].c+'|'+c.fk:E[c.ix].c; if(seen.has(k)) continue; seen.add(k); res.push(c); if(res.length>=90) break }
+  return res;
+}
+
+/* ------------------------------------------------------------------ tokens / tablet */
+let TOK = store.get('tokens.'+VAR.id, []);
+let CARET = TOK.length, SEL = -1;
+let pendingJoin = '';
+function saveTok(){ store.set('tokens.'+VAR.id, TOK) }
+function tokFont(tok){ return tok.fk || STYLE }
+function insertToken(cand, joiner){
+  const e = E[cand.ix];
+  const fk = candFont(cand);
+  const tok = {c:e.c, ix:cand.ix, r:cand.reading, f:cand.form||'', fk, j:joiner ?? pendingJoin, det:!!cand.det, n:e.n};
+  TOK.splice(CARET,0,tok); CARET++; pendingJoin='-'; SEL=-1;
+  saveTok(); renderTablet();
+}
+function insertSpace(){ TOK.splice(CARET,0,{sp:1}); CARET++; pendingJoin=''; saveTok(); renderTablet() }
+function insertNewline(){ TOK.splice(CARET,0,{nl:1}); CARET++; pendingJoin=''; saveTok(); renderTablet() }
+function renderTablet(){
+  const el=$('#tablet'); let h='';
+  if (!TOK.length){ el.innerHTML='<span class="caret"></span><span class="ph">'+esc(t('tabletEmpty'))+'</span>'; renderTranslit(); return }
+  TOK.forEach((tok,i)=>{
+    if (i===CARET) h+='<span class="caret"></span>';
+    if (tok.sp){ h+='<span class="ws" data-i="'+i+'"> </span>'; return }
+    if (tok.nl){ h+='<br>'; return }
+    const fk = tokFont(tok);
+    const fb = !covered(tok.c, fk);
+    h+='<span class="tok f'+fk+(fb?' fb':'')+(i===SEL?' sel':'')+'" data-i="'+i+'" title="'+esc((tok.det?'{'+tok.r+'}':tok.r)+(tok.f?' ~'+tok.f.toLowerCase():'')+(fb?' · '+t('fallback'):''))+'">'+esc(dsp(tok.c,fk))+'</span>';
+  });
+  if (CARET>=TOK.length) h+='<span class="caret"></span>';
+  el.innerHTML=h; renderTranslit();
+}
+function subsc(r){ const m=r.match(/[áéíúàèìù]/); if(!m || /[₀-₉]/.test(r)) return r; const [b,i]=ACC[m[0]]; return r.replace(m[0],b)+'₀₁₂₃₄₅₆₇₈₉'[i] }
+function translitOf(tok){
+  let r = subsc(tok.r || tok.n || '');
+  if (VAR.script==='cun' && tok.ix!=null){
+    // stroke input stores the sign name; readings are kept as typed (pretty-printed)
+  }
+  if (tok.det || r==='d' && tok.n==='AN') return '{'+r+'}';
+  return r + (tok.f && tok.f!=='M' ? '~'+tok.f.toLowerCase() : '');
+}
+function translitText(){
+  let out='', first=true;
+  for (const tok of TOK){
+    if (tok.sp){ out+=' '; first=true; continue }
+    if (tok.nl){ out+='\n'; first=true; continue }
+    const s=translitOf(tok);
+    if (tok.n===':' || tok.n==='word divider'){ out+=' '; first=true; continue }
+    if (!first && !s.startsWith('{') && !out.endsWith('}')) out += (tok.j||'-');
+    out+=s; first=false;
+  }
+  return out.replace(/ +/g,' ').trim();
+}
+function unicodeText(){
+  const sp = $('#optSpace').checked;
+  return TOK.map(tok=>tok.sp?(sp?' ':''):tok.nl?'\n':tok.c).join('');
+}
+function htmlText(){
+  const FAM={NA1:'Assurbanipal-B',NA2:'Assurbanipal-C',NA3:'Assurbanipal-D',NA4:'Assurbanipal-E',NA5:'Assurbanipal-F',NB:'Esagil',NB1:'Esagil',NA:'Assurbanipal',OB:'Santakku',OBM:'SantakkuM',HA:'UllikummiA',HB:'UllikummiB',HC:'UllikummiC',NOTO:'Noto Sans Cuneiform',OPB:'Bisitun',OPP:'Persepolis',NUG:'Noto Sans Ugaritic',NOP:'Noto Sans Old Persian'};
+  let h='', cur=null, buf='';
+  const flush=()=>{ if(buf){ h+= cur ? '<span style="font-family:\''+cur+'\'">'+esc(buf)+'</span>' : esc(buf) } buf='' };
+  for (const tok of TOK){
+    if (tok.nl){ flush(); h+='<br>'; cur=null; continue }
+    if (tok.sp){ buf+=' '; continue }
+    let fk=tokFont(tok);
+    if (!covered(tok.c,fk)) fk={cun:'NOTO',op:'NOP',ug:'NUG'}[VAR.script];   // a face can map a code point without drawing it
+    const fam=FAM[fk];
+    if (fam!==cur){ flush(); cur=fam }
+    buf+=dsp(tok.c,fk);
+  }
+  flush(); return '<p>'+h+'</p>';
+}
+function renderTranslit(){ $('#translit').textContent = translitText() }
+
+/* ------------------------------------------------------------------ composer */
+const comp = $('#comp');
+let CANDS=[], HI=0, PAGE=0, PER=9, REPLACING=-1, EXACT=false;
+function strokeSeq(){ let s=''; for (const ch of comp.value.toLowerCase()) if (KEYMAP[ch]) s+=KEYMAP[ch]; return FINE ? s : fold5(s) }
+function update(){
+  if (REPLACING>=0 && comp.value===''){ renderCands(); return }
+  REPLACING=-1;
+  if (MODE==='stroke'){
+    const seq=strokeSeq(); renderStrokeView(seq);
+    CANDS = strokeCands(seq);
+    if (EXACT) CANDS = CANDS.filter(c=>c.exact);
+  } else {
+    CANDS = readingCands(comp.value);
+  }
+  HI=0; PAGE=0; renderCands();
+}
+function renderCands(){
+  const box=$('#cands'), nav=$('#candnav');
+  if (!CANDS.length){ box.innerHTML = comp.value ? '<span class="muted" style="font-size:13px">'+esc(t('noCand'))+'</span>' : ''; nav.innerHTML=''; return }
+  const start=PAGE*PER, page=CANDS.slice(start,start+PER);
+  box.innerHTML = page.map((c,k)=>{
+    const e=E[c.ix]; const fk = candFont(c);
+    const fb = !covered(e.c, fk);
+    const lab = MODE==='stroke' ? esc(e.n)+' <i>'+(FINE?[...c.code].map(d=>ARROW[d]||d).join(''):c.code)+'</i>' : (c.det?'{'+esc(c.reading)+'}':esc(c.reading))+(c.reading!==e.n?' <i>'+esc(e.n)+'</i>':'');
+    const fl = c.form ? ' <i>~'+c.form.toLowerCase()+'</i>' : '';
+    return '<button type="button" class="cand'+(start+k===HI?' hi':'')+(fb?' dim':'')+'" data-k="'+(start+k)+'" role="option"><span class="no">'+(k+1)+'</span><span class="gl f'+fk+'">'+esc(dsp(e.c,fk))+'</span><span class="lb">'+lab+fl+'</span></button>';
+  }).join('');
+  const pages=Math.ceil(CANDS.length/PER);
+  nav.innerHTML = (pages>1?'<button type="button" id="pPrev" aria-label="'+esc(t('prev'))+'">‹</button><span>'+(PAGE+1)+' / '+pages+'</span><button type="button" id="pNext" aria-label="'+esc(t('next'))+'">›</button>':'')+
+    (MODE==='stroke'?'<label class="opt"><input type="checkbox" id="exact"'+(EXACT?' checked':'')+'> '+esc(t('exact'))+'</label>':'')+
+    '<span style="margin-left:auto">'+CANDS.length+'</span>';
+  const pp=$('#pPrev'), pn=$('#pNext');
+  if (pp) pp.onclick=()=>{ PAGE=Math.max(0,PAGE-1); HI=PAGE*PER; renderCands(); comp.focus() };
+  if (pn) pn.onclick=()=>{ PAGE=Math.min(pages-1,PAGE+1); HI=PAGE*PER; renderCands(); comp.focus() };
+  const ex=$('#exact'); if (ex) ex.onchange=()=>{ EXACT=ex.checked; update(); comp.focus() };
+  showDetailCand(CANDS[HI]);
+}
+function choose(k){
+  const c=CANDS[k]; if(!c) return;
+  if (REPLACING>=0){
+    const tok=TOK[REPLACING]; const e=E[c.ix];
+    Object.assign(tok,{c:e.c, ix:c.ix, r:c.reading, f:c.form||'', fk:candFont(c), n:e.n});
+    REPLACING=-1; SEL=-1; saveTok(); renderTablet(); comp.value=''; CANDS=[]; renderCands(); comp.focus(); return;
+  }
+  let reading=c.reading;
+  if (MODE==='read' && VAR.script==='cun'){
+    const typed = comp.value.replace(/[\s.\-]+$/,'');
+    // keep the reading as it was typed when it matched a value exactly (e.g. "du3" → du₃)
+    if (typed && !/[A-Z]/.test(typed) && normInput(typed.replace(/[{}]/g,'')).b===normVal(c.reading).b) reading = c.reading;
+  }
+  insertToken({...c, reading});
+  comp.value=''; CANDS=[]; renderCands(); if (MODE==='stroke') renderStrokeView('');
+  showDetail(c.ix, c.fk || null);
+}
+function commitTop(){ if (CANDS.length){ choose(HI); return true } return false }
+
+comp.addEventListener('keydown', ev=>{
+  if (ev.isComposing) return;
+  const k=ev.key;
+  if (k==='Tab'){ ev.preventDefault(); setMode(MODE==='read'?'stroke':'read'); return }
+  if (ev.shiftKey && /^Digit[1-9]$/.test(ev.code) && CANDS.length){ ev.preventDefault(); choose(PAGE*PER + (+ev.code.slice(5)) - 1); return }
+  if (k==='Enter'){
+    ev.preventDefault();
+    if (CANDS.length) choose(HI); else insertNewline();
+    return;
+  }
+  if (k==='Escape'){ comp.value=''; REPLACING=-1; SEL=-1; update(); renderTablet(); return }
+  if ((k==='ArrowRight'||k==='ArrowDown') && CANDS.length && (comp.value||REPLACING>=0)){ ev.preventDefault(); HI=Math.min(CANDS.length-1,HI+1); PAGE=Math.floor(HI/PER); renderCands(); return }
+  if ((k==='ArrowLeft'||k==='ArrowUp') && CANDS.length && (comp.value||REPLACING>=0)){ ev.preventDefault(); HI=Math.max(0,HI-1); PAGE=Math.floor(HI/PER); renderCands(); return }
+  if ((k==='PageDown'||k==='=') && CANDS.length){ ev.preventDefault(); PAGE=Math.min(Math.ceil(CANDS.length/PER)-1,PAGE+1); HI=PAGE*PER; renderCands(); return }
+  if ((k==='PageUp') && CANDS.length){ ev.preventDefault(); PAGE=Math.max(0,PAGE-1); HI=PAGE*PER; renderCands(); return }
+  if (!comp.value){
+    if (k==='Backspace'){ ev.preventDefault(); if (SEL>=0){ TOK.splice(SEL,1); CARET=SEL; SEL=-1 } else if (CARET>0){ TOK.splice(CARET-1,1); CARET-- } saveTok(); renderTablet(); return }
+    if (k==='Delete'){ ev.preventDefault(); if (CARET<TOK.length){ TOK.splice(CARET,1) } saveTok(); renderTablet(); return }
+    if (k==='ArrowLeft'){ ev.preventDefault(); CARET=Math.max(0,CARET-1); SEL=-1; renderTablet(); return }
+    if (k==='ArrowRight'){ ev.preventDefault(); CARET=Math.min(TOK.length,CARET+1); SEL=-1; renderTablet(); return }
+    if (k==='Home'){ ev.preventDefault(); CARET=0; renderTablet(); return }
+    if (k==='End'){ ev.preventDefault(); CARET=TOK.length; renderTablet(); return }
+  }
+  if (MODE==='stroke' && k===' '){ ev.preventDefault(); if(!commitTop() && !comp.value) insertSpace(); return }
+});
+comp.addEventListener('input', ev=>{
+  if (ev.isComposing) return;
+  if (MODE==='stroke'){
+    const v=comp.value;
+    if (/\s$/.test(v)){ comp.value=v.trimEnd(); if(!commitTop()) insertSpace(); return }
+    update(); return;
+  }
+  if (VAR.script!=='cun'){ alphaInput(); return }
+  readInput(0);
+});
+function readInput(depth){
+  const v=comp.value;
+  if (depth>6){ update(); return }
+  // determinatives: "{d}en" or "uru{ki}" split themselves off
+  let dm = v.match(/^(\{[^}]+\})(.+)$/);
+  if (dm){ comp.value=dm[1]; update(); if (CANDS.length) choose(HI); pendingJoin=''; comp.value=dm[2].replace(/^[.\-]+/,''); if (/^\s/.test(dm[2])){ insertSpace(); comp.value=dm[2].trimStart() } readInput(depth+1); return }
+  dm = v.match(/^([^{]+?)[\s.\-]*(\{.*)$/);
+  if (dm){ comp.value=dm[1]; update(); if (CANDS.length) choose(HI); pendingJoin=''; comp.value=dm[2]; readInput(depth+1); return }
+  const m = v.match(/^(.*?)([\s.\-]+)$/);
+  if (m){
+    const word=m[1], sep=m[2];
+    comp.value=word; update();
+    if (word){
+      if (CANDS.length){ choose(HI) } else { comp.value=word; return }
+    }
+    if (/\s/.test(sep)){ if (word || (TOK.length && !TOK[CARET-1]?.sp)) insertSpace() }
+    else pendingJoin = sep.includes('.') ? '.' : '-';
+    comp.value=''; update(); return;
+  }
+  update();
+}
+/* greedy conversion for the alphabetic scripts */
+function alphaInput(){
+  const m=alphaKeys(); let v=comp.value;
+  if (/\s$/.test(v)){
+    v=v.trimEnd(); if (v){ comp.value=v; flushAlpha(true) }
+    const div=[...m].find(([k])=>k===':'||k==='word divider'); if (div) insertToken({ix:div[1],reading:E[div[1]].n,form:''},'');
+    comp.value=''; update(); return;
+  }
+  flushAlpha(false); update();
+}
+function flushAlpha(force){
+  const m=alphaKeys(); let v=comp.value;
+  let guard=0;
+  while (v && guard++<40){
+    const isPrefix=[...m.keys()].some(k=>k.length>v.length && k.startsWith(v));
+    if (isPrefix && !force) break;
+    // longest key that prefixes v
+    let best=''; for (const k of m.keys()) if (v.startsWith(k) && k.length>best.length) best=k;
+    if (!best && VAR.script==='op' && v.length>1){
+      for (let L=Math.min(3,v.length-1); L>=1; L--){ const k=v.slice(0,L)+'a'; if (m.has(k)){ insertToken({ix:m.get(k), reading:E[m.get(k)].n, form:''}, ''); v=v.slice(L); best=null; break } }
+      if (best===null) continue;
+    }
+    if (!best){ if (force) { v=v.slice(1); continue } break }
+    if (best===v && isPrefix && !force) break;
+    insertToken({ix:m.get(best), reading:E[m.get(best)].n, form:''}, '');
+    v=v.slice(best.length);
+  }
+  comp.value=v;
+}
+
+/* stroke keypad */
+const WEDGE_SVG = {
+ '1':'<svg viewBox="0 0 34 22"><path d="M3 4 L11 11 L3 18 Z M10 9.6 L31 10.6 L31 11.4 L10 12.4 Z" fill="var(--k1)"/></svg>',
+ '2':'<svg viewBox="0 0 34 22"><path d="M10 1 L24 1 L17 8 Z M15.6 7 L18.4 7 L17.6 21 L16.4 21 Z" fill="var(--k2)"/></svg>',
+ '3':'<svg viewBox="0 0 34 22"><path d="M6 20 L7 11 L14 16 Z M10 15 L12 17 L27 3 L26.3 2.3 Z" fill="var(--k3)"/></svg>',
+ '4':'<svg viewBox="0 0 34 22"><path d="M6 2 L15 3 L8 10 Z M11 6 L13 8 L27 20 L27.7 19.3 Z" fill="var(--k4)"/></svg>',
+ '5':'<svg viewBox="0 0 34 22"><path d="M9 11 L24 2 L19 11 L24 20 Z" fill="var(--k5)"/><path d="M15 11 L21 6.5 L19 11 L21 15.5 Z" fill="var(--bg)"/></svg>',
+ '?':'<svg viewBox="0 0 34 22"><text x="17" y="17" text-anchor="middle" font-size="17" font-family="IBM Plex Mono,monospace" fill="var(--muted)">?</text></svg>',
+ '7':'<svg viewBox="0 0 34 22"><path d="M6 20 L7 11 L14 16 Z M10 15 L12 17 L27 3 L26.3 2.3 Z" fill="var(--k3)"/></svg>',
+ '3f':'<svg viewBox="0 0 34 22"><path d="M28 2 L27 11 L20 6 Z M24 7 L22 5 L7 19 L7.7 19.7 Z" fill="var(--k3)"/></svg>',
+ '8':'<svg viewBox="0 0 34 22"><path d="M31 4 L23 11 L31 18 Z M24 9.6 L3 10.6 L3 11.4 L24 12.4 Z" fill="var(--k1)"/></svg>',
+ '9':'<svg viewBox="0 0 34 22"><path d="M10 21 L24 21 L17 14 Z M15.6 15 L18.4 15 L17.6 1 L16.4 1 Z" fill="var(--k2)"/></svg>',
+ '0':'<svg viewBox="0 0 34 22"><path d="M28 20 L19 19 L26 12 Z M23 16 L21 14 L7 2 L6.3 2.7 Z" fill="var(--k4)"/></svg>'
+};
+const KEYS5 = [
+ {d:'1', zh:'横', n:'horizontal', en:'head left →', g:'b'},
+ {d:'2', zh:'竖', n:'vertical', en:'head top ↓', g:'a'},
+ {d:'3', zh:'撇/提', n:'oblique /', en:'either way', g:'d'},
+ {d:'4', zh:'捺', n:'oblique \\', en:'head top-left ↘', g:'c'},
+ {d:'5', zh:'折', n:'Winkelhaken', en:'hook', g:'c'},
+ {d:'?', zh:'通配', n:'any', en:'wildcard', g:'', key:'6'},
+];
+const KEYS9 = [
+ {d:'1', zh:'横', n:'horizontal', en:'→ head left', g:'b'},
+ {d:'2', zh:'竖', n:'vertical', en:'↓ head top', g:'a'},
+ {d:'3', zh:'撇', n:'oblique ↙', en:'head top-right', g:'d', icon:'3f'},
+ {d:'4', zh:'捺', n:'oblique ↘', en:'head top-left', g:'c'},
+ {d:'5', zh:'折', n:'Winkelhaken', en:'hook', g:'c'},
+ {d:'?', zh:'通配', n:'any', en:'wildcard', g:'', key:'6'},
+ {d:'7', zh:'提', n:'oblique ↗', en:'head bottom-left', g:'d'},
+ {d:'8', zh:'反横', n:'horizontal ←', en:'head right', g:'b'},
+ {d:'9', zh:'反竖', n:'vertical ↑', en:'head bottom', g:'a'},
+ {d:'0', zh:'反捺', n:'oblique ↖', en:'head bottom-right', g:'c'},
+];
+let KEYS = KEYS5;
+function renderKeypad(){
+  KEYS = FINE ? KEYS9 : KEYS5;
+  $('#keypad').innerHTML = KEYS.map(k=>'<button type="button" class="key" data-d="'+(k.key||k.d)+'" title="'+esc(k.n+' · '+k.en+(k.g?' · Gottstein '+k.g:''))+'">'+WEDGE_SVG[k.icon||k.d]+'<span class="n">'+(k.key||k.d)+' '+esc(LANG==='zh'?k.zh:k.n)+'</span><span class="z">'+esc(LANG==='zh'?(k.g?(FINE?ARROW[k.d]+' ':'')+'Gottstein '+k.g:'任意一楔'):k.en)+'</span></button>').join('')+
+    '<button type="button" class="key bs" data-d="bs" aria-label="Backspace"><span style="font-size:18px">⌫</span><span class="z">'+(LANG==='zh'?'退格':'back')+'</span></button>'+
+    '<label class="opt" style="grid-column:1/-1;margin-top:2px"><input type="checkbox" id="fineChk"'+(FINE?' checked':'')+'> '+esc(t('fine'))+'</label>';
+  $('#fineChk').onchange=()=>{ FINE=$('#fineChk').checked; store.set('fine',FINE); renderKeypad(); update(); refreshDetail(); comp.focus() };
+  $('#keypad').querySelectorAll('.key').forEach(b=>b.onclick=()=>{
+    if (b.dataset.d==='bs') comp.value=comp.value.slice(0,-1); else comp.value+=b.dataset.d;
+    update(); comp.focus();
+  });
+}
+function gott(code){ const c=counts(fold5(code)); const parts=[]; if(c[2])parts.push('a'+c[2]); if(c[1])parts.push('b'+c[1]); if(c[4]+c[5])parts.push('c'+(c[4]+c[5])); if(c[3])parts.push('d'+c[3]); return parts.join('') }
+function renderStrokeView(seq){
+  $('#strokeview').innerHTML = [...seq].map(d=>'<span class="sk">'+WEDGE_SVG[d==='3'&&FINE?'3f':d].replace('<svg ','<svg width="22" height="15" ')+'</span>').join('') +
+    (seq ? '<span class="sum">'+seq.length+' · Gottstein '+gott(seq)+(FINE?' · '+[...seq].map(d=>ARROW[d]).join(''):'')+'</span>' : '');
+}
+
+/* ------------------------------------------------------------------ detail / sign card */
+const LISTNAMES = {MZL:'Borger, MZL',ABZ:'Borger, ABZ',ABZL:'Mittermayer, aBZL (OB literary)',HZL:'Rüster–Neu, HZL',LAK:'Deimel, LAK (Fara)',REC:'Thureau-Dangin, REC',ZATU:'Green–Nissen, ZATU (proto-cuneiform)',
+  RSP:'Rosengarten, RSP (pre-Sargonic Lagaš)',BAU:'Burrows, UET 2 (archaic Ur)',ELLES:'Mander, Ebla lexical',PTACE:'Catagnoti, Ebla palaeography',GCSL:'Gudea corpus',KWU:'Schneider, KWU (Ur III)',
+  ASY:'von Soden–Röllig, AS',SYA:'Thureau-Dangin, SA',SLLHA:'Labat, Manuel'};
+function attest(e){
+  const L=e.L||{}, V=e.V||{}, tags=[];
+  if (L.ZATU) tags.push(['proto-cuneiform','ZATU']);
+  if (L.LAK||L.REC) tags.push(['Fara / ED IIIa', L.LAK?'LAK':'REC']);
+  if (L.BAU) tags.push(['archaic Ur','UET 2']);
+  if (L.RSP) tags.push(['pre-Sargonic Lagaš','RSP']);
+  if (L.ELLES||L.PTACE) tags.push(['Ebla', L.ELLES?'ELLES':'PTACE']);
+  if (L.GCSL) tags.push(['Gudea','GCSL']);
+  if (L.KWU) tags.push(['Ur III','KWU']);
+  if (L.ABZL) tags.push(['OB Sumerian literary','aBZL']);
+  const one=[...e.c].length===1 ? e.c : null, inFont = fk => !!one && hasGlyph(one,fk);
+  if (V.OB||inFont('OB')) tags.push(['Old Babylonian','Santakku']);
+  if (L.ASY||L.SYA) tags.push(['Akkadian syllabary', L.ASY?'AS':'SA']);
+  if (L.HZL||V.HIT||inFont('HA')) tags.push(['Hittite (Boğazköy)','HZL']);
+  if (V.NA||inFont('NA')) tags.push(['Neo-Assyrian','Assurbanipal']);
+  if (inFont('NB')) tags.push(['Neo-Babylonian','Esagil']);
+  if (e.k==='op') tags.push(['Old Persian','']);
+  if (e.k==='ug') tags.push(['Ugaritic','']);
+  return tags;
+}
+function blockStart(ch){ const cp=ch.codePointAt(0); const b=[0x12550,0x12480,0x12400,0x12000,0x103A0,0x10380].find(x=>cp>=x); return (b||cp).toString(16).toUpperCase() }
+function digits(code){ return [...code].map(d=>'<span class="dig d'+d+'">'+d+'</span>').join('') }
+let OVERLAY = store.get('overlay', false);
+function overlaySVG(ch, fk){
+  const g=GL[hex(ch)], s=g&&g.s[fk]; if(!s||!s.bb||!s.p) return null;
+  const [x0,y0,x1,y1]=s.bb, pad=60, w=x1-x0+2*pad, h=y1-y0+2*pad;
+  const code=codeOf(fk,hex(ch)), auto=s.w;
+  let marks='';
+  s.p.forEach((p,i)=>{
+    const d = code===auto ? auto[i] : auto[i];
+    marks+='<circle cx="'+p[0]+'" cy="'+(-p[1])+'" r="'+Math.max(26,w/26)+'" fill="var(--k'+d+')" fill-opacity=".9"/><text x="'+p[0]+'" y="'+(-p[1]+Math.max(9,w/75))+'" font-size="'+Math.max(30,w/18)+'" text-anchor="middle" fill="var(--bg)" font-family="IBM Plex Mono,monospace">'+d+'</text>';
+  });
+  return '<svg class="ov" viewBox="'+(x0-pad)+' '+(-y1-pad)+' '+w+' '+h+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="0" y="0" font-size="1000" class="f'+fk+'" fill="var(--ink)" fill-opacity=".55">'+esc(dsp(ch,fk))+'</text>'+marks+'</svg>';
+}
+function showDetailCand(c){ if (!c) return; showDetail(c.ix, c.fk || null) }
+let detailTimer=null;
+function showDetail(ix, focusFk){
+  clearTimeout(detailTimer);
+  detailTimer=setTimeout(()=>{ $('#detail').innerHTML = ix==null ? '<p class="empty">'+esc(t('noSign'))+'</p>' : signCard(ix, focusFk); wireCard($('#detail')) }, 60);
+}
+function signCard(ix, focusFk){
+  const e=E[ix], chars=[...e.c], single=chars.length===1;
+  const script = e.k==='op'?'op':e.k==='ug'?'ug':'cun';
+  let h='<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 class="tr">'+esc(e.n)+'</h2><div class="sub">'+esc(e.u||'')+(e.k==='w'?' · '+(LANG==='zh'?'来自旧版（Šašková 字表）':'from the earlier finder (Šašková list)'):'')+'</div></div>'+
+    '<button class="btn" type="button" data-ins="'+ix+'">'+esc(t('insert'))+'</button></div>';
+  h+='<div class="paleo">';
+  for (const fk of PERIOD_FONTS[script]){
+    const ok = covered(e.c, fk);
+    if (!ok && IS_VARIANT.has(fk)) continue;
+    const per = perLabel(fk);
+    h+='<div class="pcell"><span class="per">'+esc(per)+'</span>';
+    if (!ok){ h+='<span class="none">—</span></div>'; continue }
+    const ov = OVERLAY && single ? overlaySVG(e.c, fk) : null;
+    h+= ov || '<span class="big f'+fk+'">'+esc(dsp(e.c,fk))+'</span>';
+    if (single){
+      const g=GL[hex(e.c)], s=g&&g.s&&g.s[fk];
+      if (s){
+        const code=codeOf(fk,hex(e.c)), c8=code8Of(fk,hex(e.c));
+        h+='<span class="codes">'+digits(code)+'</span><span class="gott">'+gott(code)+(code!==s.w?' ✓':'')+'</span>'+(s.w8?'<span class="gott" title="head direction">'+esc([...c8].map(d=>ARROW[d]||d).join(''))+'</span>':'');
+        if (s.p) h+='<button class="edit" type="button" data-fk="'+fk+'" data-hx="'+hex(e.c)+'" title="'+esc(t('edit'))+'" aria-label="'+esc(t('edit'))+'">✎</button>';
+      }
+    }
+    h+='</div>';
+  }
+  h+='</div>';
+  if (script==='cun' && single) h+='<label class="ovtoggle"><input type="checkbox" class="ovchk"'+(OVERLAY?' checked':'')+'> '+esc(t('showWedges'))+'</label>';
+  h+='<dl class="kv">';
+  h+='<dt>'+esc(t('codePoint'))+'</dt><dd class="mono">'+chars.map(ch=>'U+'+hex(ch)).join(' ')+(e.age?' <span class="muted">· Unicode '+esc(e.age)+'</span>':'')+(e.k==='pua'?' <span class="muted">· PUA (Ullikummi)</span>':'')+'</dd>';
+  const tags=attest(e);
+  if (tags.length) h+='<dt>'+esc(t('attest'))+'</dt><dd><div class="tagrow">'+tags.map(([a,b])=>'<span class="tag" title="'+esc(b)+'">'+esc(a)+'</span>').join('')+'</div></dd>';
+  const L=e.L||{};
+  const lk=Object.keys(L);
+  if (lk.length) h+='<dt>'+esc(t('lists'))+'</dt><dd><div class="tagrow">'+lk.map(k=>'<span class="tag" title="'+esc(LISTNAMES[k]||k)+'"><b>'+esc(k)+'</b> '+esc(L[k])+'</span>').join('')+'</div></dd>';
+  const V=e.V||{};
+  const periodVals=[];
+  if (V.NA&&V.NA.v) periodVals.push(['Neo-Assyrian',V.NA.v]);
+  if (V.OB&&V.OB.v) periodVals.push(['Old Babylonian',V.OB.v]);
+  if (V.HIT&&V.HIT.v) periodVals.push(['Hittite',V.HIT.v]);
+  if (V.HIT&&V.HIT.sum) periodVals.push(['Hittite Sumerograms',V.HIT.sum]);
+  if (periodVals.length) h+='<dt>'+esc(t('varVals'))+'</dt><dd class="vals">'+periodVals.map(([p,vs])=>'<div><span class="muted" style="font-family:var(--f-ui);font-size:12px">'+esc(p)+'</span> '+vs.map(esc).join(', ')+'</div>').join('')+'</dd>';
+  if (e.v&&e.v.length && script==='cun'){
+    const hl=new Set(); for (const [,vs] of periodVals) for (const v of vs) hl.add(normVal(v).b+'|'+normVal(v).i);
+    h+='<dt>'+esc(t('values'))+'</dt><dd class="vals">'+e.v.map(v=>{const n=normVal(v);return hl.has(n.b+'|'+n.i)?'<span class="hl">'+esc(v)+'</span>':esc(v)}).join(', ')+(e.a?'<div class="muted">Akk. '+e.a.map(esc).join(', ')+'</div>':'')+'</dd>';
+  }
+  const forms = E.map((x,i)=>[x,i]).filter(([x,i])=>i!==ix && (x.p===e.n || (x.c===e.c && x.k==='f')));
+  if (forms.length) h+='<dt>'+esc(t('forms'))+'</dt><dd><div class="tagrow">'+forms.slice(0,16).map(([x,i])=>'<span class="tag"><span class="fNOTO" style="font-size:16px">'+esc(x.c)+'</span> '+esc(x.n)+(x.p&&x.p!==e.n?' ← '+esc(x.p):'')+'</span>').join('')+'</div></dd>';
+  if (script==='cun' && e.k!=='w' && e.k!=='q' && e.k!=='pua'){
+    h+='<dt>'+esc(t('links'))+'</dt><dd><a class="lnk" href="https://www.ebl.lmu.de/signs/'+encodeURIComponent(e.n)+'" target="_blank" rel="noopener">eBL</a>'+(single?' · <a class="lnk" href="https://www.unicode.org/charts/PDF/U'+blockStart(e.c)+'.pdf" target="_blank" rel="noopener">Unicode chart</a>':'')+'</dd>';
+  }
+  h+='</dl>';
+  if (script==='cun' && single) h+='<p class="hint">'+esc(t('strokeNote'))+'</p>';
+  return h;
+}
+function wireCard(root){
+  root.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{ const ix=+b.dataset.ins; insertToken({ix,reading:E[ix].n,form:''}); comp.focus() });
+  root.querySelectorAll('.ovchk').forEach(c=>c.onchange=()=>{ OVERLAY=c.checked; store.set('overlay',OVERLAY); const cur=CANDS[HI]; if(SEL>=0&&TOK[SEL]) showDetail(TOK[SEL].ix); else if(cur) showDetailCand(cur); else if (root.id==='sheetBody') openSheet(+root.dataset.ix) });
+  root.querySelectorAll('.edit').forEach(b=>b.onclick=()=>editCode(b.dataset.fk,b.dataset.hx,b));
+}
+function editCode(fk,hx,btn){
+  const cell=btn.closest('.pcell'); const cur=codeOf(fk,hx);
+  const f=document.createElement('div');
+  f.innerHTML='<label class="per">'+esc(t('enterCode'))+'</label><input class="mono" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:3px 5px;background:var(--surface)" value="'+cur+'" inputmode="numeric"><div class="row" style="gap:4px;margin-top:4px"><button class="btn" type="button" data-a="s">'+esc(t('save'))+'</button><button class="btn" type="button" data-a="r">'+esc(t('reset'))+'</button></div>';
+  cell.appendChild(f); const inp=f.querySelector('input'); inp.focus();
+  f.querySelector('[data-a=s]').onclick=()=>{ const v=inp.value.replace(/[^0-9]/g,''); OVR[fk]=OVR[fk]||{}; if(v) OVR[fk][hx]=v; store.set('ovr',OVR); for (const k in formCache) delete formCache[k]; refreshDetail() };
+  f.querySelector('[data-a=r]').onclick=()=>{ if(OVR[fk]) delete OVR[fk][hx]; store.set('ovr',OVR); refreshDetail() };
+}
+function refreshDetail(){ if (SEL>=0&&TOK[SEL]) showDetail(TOK[SEL].ix); else if (CANDS[HI]) showDetailCand(CANDS[HI]); if ($('#sheet').open) openSheet(+$('#sheetBody').dataset.ix) }
+
+/* tablet clicks: select a sign to re-choose it */
+$('#tablet').addEventListener('click', ev=>{
+  const el=ev.target.closest('.tok');
+  if (!el){ CARET=TOK.length; SEL=-1; renderTablet(); comp.focus(); return }
+  const i=+el.dataset.i; SEL=i; CARET=i+1; const tok=TOK[i];
+  renderTablet(); showDetail(tok.ix, tok.fk);
+  // alternatives for this token: same reading, or same sign in other forms
+  REPLACING=i; comp.value='';
+  const saveMode=MODE;
+  let alts=[];
+  if (VAR.script==='cun' && tok.r && tok.r!==tok.n) alts=readingCands(tok.r.replace(/[{}]/g,''));
+  else { const code = (MODE==='stroke' && GL[hex(tok.c)]) ? '' : ''; alts=readingCands(tok.n||tok.r||'') }
+  CANDS=alts; HI=Math.max(0,alts.findIndex(c=>E[c.ix].c===tok.c && (c.form||'')===(tok.f||''))); PAGE=Math.floor(HI/PER); renderCands();
+  comp.focus();
+});
+
+/* ------------------------------------------------------------------ controls */
+function renderVarChips(){
+  $('#varchips').innerHTML = VARS.map(v=>'<button type="button" class="vchip" data-v="'+v.id+'" aria-pressed="'+(v.id===VAR.id)+'"><span class="g f'+v.font+'">'+v.g+'</span><span class="t"><b>'+esc(t('v'+v.id))+'</b><span>'+esc(t('v'+v.id+'s'))+'</span></span></button>').join('');
+  $('#varchips').querySelectorAll('.vchip').forEach(b=>b.onclick=()=>setVar(b.dataset.v));
+  const sw=$('#styleWrap'), ss=$('#styleSel');
+  if (VAR.styles){ sw.hidden=false; ss.innerHTML=VAR.styles.map(([k,l])=>'<option value="'+k+'"'+(k===STYLE?' selected':'')+'>'+l+'</option>').join(''); }
+  else sw.hidden=true;
+  $('#asmWrap').hidden = !(SUPP[VAR.font] || (VAR.variants||[]).some(k=>ASM_FACES.has(k)));
+}
+$('#styleSel').onchange=()=>{ STYLE=$('#styleSel').value; store.set('style.'+VAR.id,STYLE); TOK.forEach(tok=>{ if(!tok.f) tok.fk=STYLE }); saveTok(); renderTablet(); update(); comp.focus() };
+function setVar(id){
+  VAR=VARS.find(v=>v.id===id); store.set('var',id);
+  STYLE=store.get('style.'+id, VAR.font);
+  TOK=store.get('tokens.'+id, []); CARET=TOK.length; SEL=-1; REPLACING=-1;
+  renderVarChips(); renderTablet(); comp.value=''; update(); setHint(); comp.focus();
+}
+function setMode(m){
+  MODE=m; store.set('mode',m);
+  $('#mRead').setAttribute('aria-pressed', m==='read'); $('#mStroke').setAttribute('aria-pressed', m==='stroke');
+  $('#strokeArea').hidden = m!=='stroke';
+  comp.value=''; comp.inputMode = m==='stroke' ? 'numeric' : 'text';
+  setHint(); update(); renderStrokeView(''); comp.focus();
+}
+function setHint(){
+  comp.placeholder = MODE==='stroke' ? t('phStroke') : (VAR.script==='cun' ? t('phRead') : (VAR.script==='op'?'a, ka, xša… · AM1 · 1 2 10':'ʾa = a, ḫ = x, ḥ = h. , š = sz, ṯ = th …'));
+  $('#hint').innerHTML = MODE==='stroke' ? t('hintStroke') : VAR.script==='cun' ? t('hintRead') : t('hintAlpha');
+}
+$('#mRead').onclick=()=>setMode('read'); $('#mStroke').onclick=()=>setMode('stroke');
+$('#cands').addEventListener('click', ev=>{ const b=ev.target.closest('.cand'); if(b){ choose(+b.dataset.k); comp.focus() } });
+$('#cands').addEventListener('mouseover', ev=>{ const b=ev.target.closest('.cand'); if(b){ const k=+b.dataset.k; if(CANDS[k]) showDetailCand(CANDS[k]) } });
+
+function toast(msg){ const el=$('#toast'); el.textContent=msg; clearTimeout(toast.t); toast.t=setTimeout(()=>el.textContent='',1800) }
+async function copy(text, html){
+  try{
+    if (html && window.ClipboardItem && navigator.clipboard.write){
+      await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+    } else await navigator.clipboard.writeText(text);
+    toast(t('copied'));
+  }catch(e){
+    const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(t('copied')) }catch(_){ } ta.remove();
+  }
+}
+$('#cpU').onclick=()=>copy(unicodeText());
+$('#cpT').onclick=()=>copy(translitText());
+$('#cpH').onclick=()=>copy(unicodeText(), htmlText());
+let undoBuf=null;
+$('#clr').onclick=()=>{
+  if (!TOK.length) return;
+  undoBuf=TOK.slice(); TOK=[]; CARET=0; SEL=-1; saveTok(); renderTablet();
+  const el=$('#toast'); el.innerHTML=esc(t('cleared'))+' · <button class="btn" type="button" id="undo" style="padding:1px 7px">'+esc(t('undo'))+'</button>';
+  $('#undo').onclick=()=>{ TOK=undoBuf; CARET=TOK.length; saveTok(); renderTablet(); el.textContent='' };
+};
+$('#optSpace').checked = store.get('optSpace', true);
+$('#optSpace').onchange=()=>store.set('optSpace',$('#optSpace').checked);
+$('#optAsm').checked = ASM;
+$('#optAsm').onchange=()=>{
+  ASM=$('#optAsm').checked; store.set('asm',ASM); document.documentElement.classList.toggle('noasm', !ASM);
+  for (const k in formCache) delete formCache[k];
+  renderTablet(); update(); refreshDetail(); comp.focus();
+};
+document.addEventListener('keydown', ev=>{
+  if (document.activeElement===document.body && !$('#view-input').hidden && ev.key.length===1 && !ev.ctrlKey && !ev.metaKey){ comp.focus() }
+});
+
+/* ------------------------------------------------------------------ views */
+function setView(v){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.view===v));
+  for (const s of ['input','list','about']) $('#view-'+s).hidden = s!==v;
+  if (v==='list') renderList();
+  if (v==='about') renderAbout();
+  if (v==='input') comp.focus();
+  try{ history.replaceState(null,'', v==='input'?location.pathname:'#'+v) }catch(e){}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$('#langBtn').onclick=()=>{ LANG = LANG==='zh'?'en':'zh'; store.set('lang',LANG); applyI18n(); renderVarChips(); renderKeypad(); setHint(); renderTablet(); renderCands(); if(!$('#view-list').hidden) renderList(); if(!$('#view-about').hidden) renderAbout() };
+
+/* ------------------------------------------------------------------ sign list */
+const ROWS = (()=>{
+  const out=[];
+  for (const [c,ix] of PRIMARY){ if (!BADCH.test(c)) out.push(ix) }
+  return out;
+})();
+function blockOf(e){
+  if (e.k==='op') return 'op'; if (e.k==='ug') return 'ug'; if (e.k==='pua') return 'pua';
+  const ch=[...e.c]; if (ch.length>1) return 'seq';
+  const cp=ch[0].codePointAt(0);
+  if (cp>=0x12550) return 'acn'; if (cp>=0x12480) return 'ed'; if (cp>=0x12400) return 'num'; if (cp>=0x12000) return 'xsux'; return 'other';
+}
+let LPAGE=0; const LPER=60;
+function firstNum(s){ if(!s) return 1e9; const m=String(s).match(/\d+/); return m?+m[0]:1e9 }
+function renderList(){
+  const q=$('#lq').value.trim(), blk=$('#lblock').value, has=$('#lhas').value, sort=$('#lsort').value;
+  let rows=ROWS.filter(ix=>{
+    const e=E[ix], b=blockOf(e);
+    if (blk==='cun'){ if (b==='op'||b==='ug') return false } else if (b!==blk) return false;
+    if (has){
+      const ch=[...e.c][0];
+      if (has==='HV'){ if (![...IS_VARIANT].some(fk=>hasGlyph(ch,fk))) return false }
+      else if (has==='none'){ if (VANS.some(fk=>covered(e.c,fk))) return false }
+      else if (!covered(e.c,has)) return false;
+    }
+    return true;
+  });
+  if (q){
+    const qn=nameKey(q), qv=normInput(q), qh=q.replace(/^u\+/i,'').toUpperCase();
+    rows=rows.filter(ix=>{
+      const e=E[ix];
+      if (nameKey(e.n).includes(qn)) return true;
+      if (/^[0-9A-F]{5,6}$/.test(qh) && [...e.c].some(ch=>hex(ch)===qh)) return true;
+      if (e.c===q || e.c.includes(q)) return true;
+      if (e.L && Object.values(e.L).some(v=>String(v).split('/').some(x=>x===q))) return true;
+      if ((e.v||[]).some(v=>{const n=normVal(v);return n.b===qv.b && (!qv.ex||n.i===qv.i)})) return true;
+      return false;
+    });
+  }
+  const key = {cp:ix=>E[ix].c.codePointAt(0)*10+[...E[ix].c].length, mzl:ix=>firstNum((E[ix].L||{}).MZL), hzl:ix=>firstNum((E[ix].L||{}).HZL), name:ix=>nameKey(E[ix].n)}[sort];
+  rows.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0});
+  // stats
+  const cps=new Set(); let na=0,nb=0,ob=0,hi=0,sc=0;
+  for (const ix of rows){ const e=E[ix]; if ([...e.c].length===1){ cps.add(e.c); const g=GL[hex(e.c)]; if(g){ if(hasGlyph(e.c,'NA'))na++; if(hasGlyph(e.c,'NB'))nb++; if(hasGlyph(e.c,'OB'))ob++; if(hasGlyph(e.c,'HA'))hi++; sc+=Object.keys(g.s||{}).filter(fk=>hasGlyph(e.c,fk)).length } } }
+  $('#lstats').innerHTML=[[rows.length,'sTotal'],[cps.size,'sCps'],[ob,'sOB'],[hi,'sHIT'],[na,'sNA'],[nb,'sNB'],[sc,'sStroke']].map(([n,k])=>'<span><b>'+n.toLocaleString()+'</b>'+esc(t(k))+'</span>').join('');
+  const pages=Math.max(1,Math.ceil(rows.length/LPER)); LPAGE=Math.min(LPAGE,pages-1);
+  const page=rows.slice(LPAGE*LPER,(LPAGE+1)*LPER);
+  const isAlpha = blk==='op'||blk==='ug';
+  const gcols = blk==='op'?['OPB','OPP','NOP']:blk==='ug'?['NUG']:['NOTO','OB','HA','NA','NB'];
+  const gh = {NOTO:t('pRef'),OB:t('pOB'),HA:t('pHA'),NA:t('pNA'),NB:t('pNB'),OPB:'Bisitun',OPP:'Persepolis',NOP:'Noto',NUG:'Noto'};
+  let h='<thead><tr>'+gcols.map(fk=>'<th>'+esc(gh[fk])+'</th>').join('')+'<th>'+esc(t('cName'))+'</th><th>'+esc(t('cCp'))+'</th>'+(isAlpha?'':'<th>MZL</th><th>HZL</th><th>'+esc(t('cTags'))+'</th>')+'<th>'+esc(t('cVals'))+'</th></tr></thead><tbody>';
+  for (const ix of page){
+    const e=E[ix];
+    h+='<tr data-ix="'+ix+'">'+gcols.map(fk=>{const ok=covered(e.c,fk); let s=ok?esc(e.c):'', nv=0; if (VARIANTS_OF[fk] && [...e.c].length===1){ for (const vk of VARIANTS_OF[fk]) if (hasGlyph(e.c,vk)){ nv++; s+='<span class="f'+vk+'" style="font-size:20px;opacity:.75">'+esc(dsp(e.c,vk))+'</span>' } } return '<td class="g f'+fk+(ok||nv?'':' na')+'">'+(s||'·')+'</td>'}).join('')+
+      '<td class="tr" style="font-size:15px">'+esc(e.n)+'</td><td class="mono">'+[...e.c].map(ch=>hex(ch)).join(' ')+'</td>'+
+      (isAlpha?'':'<td class="mono">'+esc((e.L||{}).MZL||'')+'</td><td class="mono">'+esc((e.L||{}).HZL||'')+'</td><td><div class="tagrow">'+attest(e).slice(0,4).map(([a])=>'<span class="tag">'+esc(a)+'</span>').join('')+'</div></td>')+
+      '<td class="vl">'+esc((e.v||[]).slice(0,8).join(', '))+((e.v||[]).length>8?' …':'')+'</td></tr>';
+  }
+  h+='</tbody>';
+  $('#ltable').innerHTML=h;
+  $('#lpager').innerHTML='<button class="btn" type="button" id="lp"'+(LPAGE?'':' disabled')+'>‹ '+esc(t('prev'))+'</button><span>'+(LPAGE+1)+' / '+pages+'</span><button class="btn" type="button" id="ln"'+(LPAGE<pages-1?'':' disabled')+'>'+esc(t('next'))+' ›</button>';
+  $('#lp').onclick=()=>{LPAGE--;renderList()}; $('#ln').onclick=()=>{LPAGE++;renderList()};
+}
+['#lq','#lblock','#lhas','#lsort'].forEach(s=>$(s).addEventListener('input',()=>{LPAGE=0;renderList()}));
+$('#ltable').addEventListener('click',ev=>{ const tr=ev.target.closest('tr[data-ix]'); if(tr) openSheet(+tr.dataset.ix) });
+function openSheet(ix){ const b=$('#sheetBody'); b.dataset.ix=ix; b.innerHTML=signCard(ix); wireCard(b); if(!$('#sheet').open) $('#sheet').showModal() }
+$('#sheetClose').onclick=()=>$('#sheet').close();
+
+/* ------------------------------------------------------------------ about */
+function dirTable(zh){
+  const cols=[['NOTO',t('pRef')],['OB',t('pOB')],['HA',t('vHIT')],['NA',t('pNA')],['NB',t('pNB')]];
+  const tally={}, tot={};
+  for (const [fk] of cols){ tally[fk]={}; tot[fk]=0 }
+  for (const g of Object.values(GL)) for (const [fk] of cols){ const st=g.s&&g.s[fk]; if(!st||!st.w8) continue; for (const d of st.w8){ tally[fk][d]=(tally[fk][d]||0)+1; tot[fk]++ } }
+  const rows=[['1',zh?'→ 横，楔头在左':'→ horizontal, head left'],['2',zh?'↓ 竖，楔头在上':'↓ vertical, head top'],['5','∢ Winkelhaken'],
+    ['8',zh?'← 横，楔头在右':'← horizontal, head right'],['9',zh?'↑ 竖，楔头在下':'↑ vertical, head bottom'],['7',zh?'↗ 提，楔头在左下':'↗ oblique, head bottom-left'],
+    ['4',zh?'↘ 捺，楔头在左上':'↘ oblique, head top-left'],['3',zh?'↙ 撇，楔头在右上':'↙ oblique, head top-right'],['0',zh?'↖ 楔头在右下':'↖ oblique, head bottom-right']];
+  let h='<div style="overflow-x:auto"><table><tr><th>'+(zh?'方向':'Direction')+'</th><th>'+(zh?'键':'Key')+'</th>'+cols.map(c=>'<th>'+esc(c[1])+'</th>').join('')+'</tr>';
+  for (const [d,lab] of rows) h+='<tr><td>'+lab+'</td><td class="mono">'+d+'</td>'+cols.map(([fk])=>'<td style="font-variant-numeric:tabular-nums">'+(tot[fk]?(100*(tally[fk][d]||0)/tot[fk]).toFixed(0)+'%':'')+'</td>').join('')+'</tr>';
+  h+='<tr><td class="muted">'+(zh?'楔头总数':'wedge heads')+'</td><td></td>'+cols.map(([fk])=>'<td class="muted" style="font-variant-numeric:tabular-nums">'+tot[fk].toLocaleString()+'</td>').join('')+'</tr></table></div>';
+  return h;
+}
+function renderAbout(){
+  const nOvr = Object.values(OVR).reduce((a,o)=>a+Object.keys(o).length,0);
+  const corr = '<p><button class="btn" type="button" id="expCorr">'+esc(t('exportCorr'))+'</button> <span class="muted">'+(nOvr? nOvr+' ✓' : esc(t('noCorr')))+'</span></p>';
+  const zh = LANG==='zh';
+  const legend = KEYS5.slice(0,5).map(k=>'<tr><td>'+WEDGE_SVG[k.d]+'</td><td class="mono">'+k.d+'</td><td>'+k.zh+'</td><td>'+esc(k.n+', '+k.en)+'</td><td class="mono">'+k.g+'</td></tr>').join('');
+  const legendEn = KEYS5.slice(0,5).map(k=>'<tr><td>'+WEDGE_SVG[k.d]+'</td><td class="mono">'+k.d+'</td><td>'+esc(k.n+', '+k.en)+'</td><td class="mono">'+k.g+'</td></tr>').join('');
+  $('#about').innerHTML = zh ? `
+<h2>两种输入方式</h2>
+<p><b>读音</b>：直接打转写，例如 <code>lugal</code>、<code>du3</code>（或 <code>dù</code>）、<code>sza</code>（= ša）、<code>ha-al</code>。<code>-</code> 和 <code>.</code> 在同一个词里连续成字，空格结束一个词。打大写字母会按字名找（<code>KAxME</code>、<code>DINGIR</code>）。在某个时期下，该时期常用的读音（来自 Vanséveren 的字表）会排在前面。点泥板上已经写好的字，可以在候选里换一个字形或读音。</p>
+<p><b>笔画</b>：楔形文字只有几种楔，就像汉字的横竖撇点折。数一数字里各有几个，按任意顺序输入即可：</p>
+<table><tr><th></th><th>键</th><th>笔画</th><th>英文</th><th>Gottstein</th></tr>${legend}<tr><td></td><td class="mono">6</td><td>通配</td><td>any wedge</td><td></td></tr></table>
+<p>Gottstein 体系把 Winkelhaken 和左斜楔都归入 c，所以 4 和 5 互相替代只算小误差；3/4/5 之间（各种斜楔与角楔）也允许替换。按从左到右的顺序输入会让结果排得更准，但不是必需的。</p>
+<h2>楔到底有几种？</h2>
+<p>从物理上说只有一种：芦苇笔的一角压进泥里，留下一个三角楔头加一条尾。所谓“笔画”其实是同一个压痕的<b>方向</b>（再加上大小、深浅）。手册（Labat、Borger、Rüster–Neu）分四类：横、竖、斜、Winkelhaken，斜楔再分两个方向，这就是这里的 1–5。但楔头在哪一端是看得见的，而且确实会变：</p>
+${dirTable(true)}
+<p>百分比是各字体里全部楔头的自动分类结果，末行是楔头总数。反向楔确实存在：𒁒 BULUG 是四个楔向心，𒁁 BAD 的右端是一个朝左的楔头，框内小字里也常见。数字会偏高一点，因为两个楔头尾相接时程序有时分不清尾巴属于谁。默认 5 键模式把 7 8 9 0 并进 3 1 2 4；勾上“区分楔头方向”就按九个方向匹配，PaleoCodage（Homburg）的 a b c d e f w + 镜像修饰符就是这套区分。这里还没做的两个维度：楔的<b>大小</b>（框内小字的楔只有正常的一半；PaleoCodage 用大小写区分）和 Winkelhaken 的<b>朝向</b>（标准写法开口向右，乌加里特 𐎑 之类开口向左）。古拙期和早王朝的<b>圆形压痕</b>（Unicode 18 新增的古楔形数字区块：N01 小圆、N14 大圆、“flat”扁压痕）根本不是楔，要另加键。</p>
+<p>Unicode 自己的字名里另有一套<b>结构</b>词汇：× 内嵌（646 个字名）、+ 连写（116）、over 上下叠（59）、tenû 斜置（53）、gunû 加横线（52）、crossing、squared、opposing、šeššig、nutillû、inverted / reversed / rotated。这些是组合关系，不是笔画；Stelzer 的递归编码用 [ ] { } ( ) 表示它们。以后如果要做“部件”输入，可以从这里入手。</p>
+<h2>同一个码位，不同时期的字形</h2>
+<p>Unicode 只给每个字一个码位（如 𒀭 U+1202D），字形差异交给字体。所以这里的做法是：每个“时期”对应一套字体，笔画码也是从<b>那套字体的字形</b>里读出来的。选新亚述时，你数的是 Assurbanipal 里的楔；一个时期里同一个字有几种写法时（赫梯的 B、C，新亚述、新巴比伦的异体），每种写法各有笔画码，候选里会标 ~b、~c。写进文本时，码位不变，字体记在每个字上：</p>
+<ul><li><b>复制 Unicode</b>：纯码位，粘到哪里都能用，异体信息会丢失；</li><li><b>复制带字体 (HTML)</b>：每段带 font-family，粘到 Word 等软件里（本机装了这些字体时）异体会保留；</li><li><b>复制转写</b>：异体写成 ATF 的 <code>~b</code>、<code>~c</code>。</li></ul>
+<h2>笔画码是怎么得到的</h2>
+<p><b>Vanséveren 的字体</b>（古巴比伦、赫梯、新亚述、新巴比伦）：每个楔头都画了一个小三角形的空心。程序找出这些三角，用三角的尖角方向判断横楔、竖楔，再从楔头向各个方向测量墨迹的延伸，判断斜楔和 Winkelhaken。</p>
+<p><b>Noto 参考字形</b>：轮廓是合并过的，没有楔头三角，所以换了一种办法。Noto 的每个楔都是同一个模板：楔头是一段微凹的弧，楔尾是一小段平头；Winkelhaken 是有两个平头、没有弧的折角。程序在合并后的轮廓上找这些弧和平头，再沿轴线把它们配成楔。两头都被别的楔盖住的小楔找不到（例如菱形或方框里密排的小横），所以笔画多的字会少算几个。</p>
+<p>古波斯文和乌加里特文字数少，是逐个看字形手工编的码。其他已知局限：Vanséveren 字体里没有画楔头三角的小楔会漏掉（例如部分 A、I 的小楔）；框内的小字（KA×X 一类）误差较大；SantakkuM（碑铭体）是实心字形，用的是 Santakku 的码。发现错的笔画码，可以在字卡上点 ✎ 修正。</p>
+<h2>为什么赫梯单列</h2>
+<p>赫梯人用的字确实源自古巴比伦时期的草体，但它有自己的字表（Rüster–Neu《Hethitisches Zeichenlexikon》，375 号）、自己的读音习惯，字形还分老、中、新三期，是断代依据；Ullikummi 的 B、C 就是这些异体。所以这里的选项是“字体”（Boğazköy），不是“语言”。同理，新亚述和新巴比伦的异体（~b、~c……）来自 Assurbanipal 和 Esagil 两套字形里同一码位的其他写法。</p>
+${corr}
+<h2>数据来源</h2>
+<ul>
+<li><b>ORACC OSL</b>（Oracc Sign List，CC0，git 5643df3，2026-11-03）：字名、全部读音、MZL/ABZ/HZL/LAK/KWU 等字表编号、异体与复合字。</li>
+<li><b>Unicode 18.0</b>：楔形文字、数字与标点、早王朝楔形文字，以及 18.0 新增的“古楔形数字”区块 U+12550–1268F（311 字；目前所附字体都还没有这些字形）。</li>
+<li><b>Sylvie Vanséveren 的字表</b>（随字体附的 PDF）：新亚述、古巴比伦、赫梯各时期的常用读音，赫梯 HZL 编号，Ullikummi B/C 异体，以及她放在私用区 U+100000–10000A 的赫梯字。</li>
+<li><b>旧版文件</b>：原来基于 Šašková 字表做的 191 个字组（如 AN.EN.ZU、DIN.TIR.KI）保留了下来，标为“来自旧版”，读音未经核对。Wayback 上的 Šašková 原页本次没能读取。</li>
+<li>字体：Assurbanipal（新亚述）、Esagil（新巴比伦）、Santakku、SantakkuM（古巴比伦）、Ullikummi A/B/C（赫梯）、Bisitun、Persepolis（古波斯）© Sylvie Vanséveren，发布于 Hethitologie-Portal Mainz 的 <a class="lnk" href="https://www.hethport.uni-wuerzburg.de/cuneifont/" target="_blank" rel="noopener">Unicode Cuneiform</a> 页（引用格式：S. Vanséveren, hethiter.net/: Unicode Cuneiform, 2021-09-10）。使用条款：可免费用于学术研究、出版物和网站，不得修改后再分发、不得商用，须注明 “Fonts created by Sylvie Vanséveren, available on the Hethitologie Portal Mainz”。这些都是发布的原字体文件，只转成了 WOFF2 格式。Esagil 给每个码位都留了位置，但只画了其中 418 个，其余由 Noto 补上；它的异体放在字体自带的私用区码位（U+100000 起），页面显示时取那个码位，复制出来的文字仍是标准码位。原字体文件之外，另有 120 个新亚述异体和 117 个原版字体里没有的字，是从同一批字体逐字导出的 SVG 字形原样拼成的（轮廓没有改动），单独放在 fonts/assembled 里；“文字与时期”下面的“包含由 SVG 字形拼成的补充字形”可以把它们全部关掉，只用原版字体。Noto Sans Cuneiform / Ugaritic / Old Persian 为 SIL OFL。</li>
+</ul>` : `
+<h2>Two ways to type</h2>
+<p><b>Reading.</b> Type transliteration: <code>lugal</code>, <code>du3</code> (or <code>dù</code>), <code>sza</code> (= ša), <code>ha-al</code>. <code>-</code> and <code>.</code> write a sign and keep the word going; Space ends the word. Capitals search sign names (<code>KAxME</code>, <code>DINGIR</code>). When a period is selected, the values Vanséveren lists for that period rank first. Click any sign on the tablet to swap it for another reading or form.</p>
+<p><b>Strokes.</b> Cuneiform is built from a handful of wedge types. Count each type in the sign and type them in any order:</p>
+<table><tr><th></th><th>Key</th><th>Wedge</th><th>Gottstein</th></tr>${legendEn}<tr><td></td><td class="mono">6</td><td>any wedge</td><td></td></tr></table>
+<p>Gottstein's system files Winkelhaken and left-slanting wedges together under c, so mixing up 4 and 5 costs little; 3, 4 and 5 can stand in for one another at a small penalty. Typing left to right improves the ranking but is never required.</p>
+<h2>How many kinds of wedge are there?</h2>
+<p>Physically one: the corner of the reed stylus pressed into clay leaves a triangular head and a tail. The "strokes" are <b>orientations</b> of that one impression (plus size and depth). The handbooks (Labat, Borger, Rüster–Neu) give four classes, horizontal, vertical, oblique, Winkelhaken, with the oblique in two directions; that is keys 1–5. But which end carries the head is visible, and it does vary:</p>
+${dirTable(false)}
+<p>The percentages are the automatic classification of every wedge head in each font; the last row gives the number of heads. Reversed wedges are real: 𒁒 BULUG is four wedges pointing at one centre, the right end of 𒁁 BAD is a head facing left, and small inscribed signs use them often. The figures run a little high because where two wedges meet head to tail the extractor sometimes cannot tell whose tail is whose. The default 5-key mode folds 7 8 9 0 into 3 1 2 4; tick "head direction" to match on all nine, which is the distinction PaleoCodage (Homburg) makes with a b c d e f w plus a mirror modifier. Two dimensions are still not used: wedge <b>size</b> (wedges inside boxes are about half size; PaleoCodage marks it with case) and the <b>orientation of the Winkelhaken</b> (standard forms open to the right; Ugaritic 𐎑 and a few others open left). The <b>round impressions</b> of the archaic and Early Dynastic numerals (the Unicode 18 block: N01 small circle, N14 large circle, "flat" variants) are not wedges at all and would need keys of their own.</p>
+<p>Unicode's sign names carry a separate <b>structural</b> vocabulary: × inscribed (646 names), + joined (116), over (59), tenû slanted (53), gunû hatched (52), crossing, squared, opposing, šeššig, nutillû, inverted / reversed / rotated. These are relations between components, not strokes; Stelzer's recursive encoding writes them with [ ] { } ( ). A component-based input would start there.</p>
+<h2>One code point, many period forms</h2>
+<p>Unicode gives each sign one code point (𒀭 is U+1202D in every period) and leaves the shape to the font. So here each period is a font, and the stroke codes are read from <b>that font's glyph</b>. In Neo-Assyrian you count the wedges of Assurbanipal; where a period has variant shapes for a sign (Hittite B and C, Neo-Assyrian and Neo-Babylonian variants), each shape carries its own code and appears as a candidate marked ~b, ~c. The code point stays the same in your text, and each sign remembers its font:</p>
+<ul><li><b>Copy Unicode</b> gives plain code points that work anywhere; the variant form is lost.</li><li><b>Copy with fonts (HTML)</b> wraps each run in its font-family, so Word and similar editors keep the variant when the fonts are installed.</li><li><b>Copy transliteration</b> writes variants as ATF <code>~b</code>, <code>~c</code>.</li></ul>
+<h2>How the stroke codes were made</h2>
+<p><b>Vanséveren's faces</b> (Old Babylonian, Hittite, Neo-Assyrian, Neo-Babylonian) draw every wedge head with a small triangular counter. The extractor finds those triangles, reads horizontals and verticals from the direction of the triangle's sharpest corner, and tells obliques from Winkelhaken by measuring how far the ink runs from the head in each direction.</p>
+<p><b>The Noto reference forms</b> are merged outlines with no counters, so they need another method. Every Noto wedge is one template: the head is a shallow concave arc, the tail ends in a short flat tip, and a Winkelhaken is a chevron with two tips and no arc. The extractor looks for those arcs and tips on the merged outline and pairs them along their axis. A small wedge with both ends buried under other wedges cannot be found (close-packed strokes inside a lozenge or a box, for instance), so signs with many wedges come out a few short.</p>
+<p>Old Persian and Ugaritic are small enough that every sign was coded by hand from the glyphs. Other known limits: in Vanséveren's faces, small wedges drawn without a head triangle are missed (some forms of A and I); signs inscribed inside boxes (KA×X and similar) are less reliable; SantakkuM is drawn solid, so it borrows Santakku's codes. Use ✎ on the sign card to correct a code.</p>
+<h2>Why Hittite is listed separately</h2>
+<p>The script the Hittites used does descend from an Old Babylonian cursive, but it has its own sign list (Rüster–Neu, <i>Hethitisches Zeichenlexikon</i>, 375 numbers), its own conventions for values, and old, middle and new sign shapes that are a dating criterion; Ullikummi B and C are those variants. So the choice here is a script (Boğazköy), not a language. In the same way the Neo-Assyrian and Neo-Babylonian variants (~b, ~c …) are other attested shapes of the same code point in Assurbanipal and Esagil.</p>
+${corr}
+<h2>Sources</h2>
+<ul>
+<li><b>ORACC OSL</b> (Oracc Sign List, CC0, git 5643df3, 3 Nov 2026): sign names, all values, MZL/ABZ/HZL/LAK/KWU and other list numbers, forms and compounds.</li>
+<li><b>Unicode 18.0</b>: Cuneiform, Numbers and Punctuation, Early Dynastic Cuneiform, and the new Archaic Cuneiform Numerals block U+12550–1268F (311 signs; none of the bundled fonts draws them yet).</li>
+<li><b>Sylvie Vanséveren's sign tables</b> (the PDFs shipped with her fonts): period values for Neo-Assyrian, Old Babylonian and Hittite, HZL numbers, the Ullikummi B/C variants, and the Hittite signs she placed in Private Use U+100000–10000A.</li>
+<li><b>The earlier finder</b>: its 191 compounds built from the Šašková list (AN.EN.ZU, DIN.TIR.KI …) are kept and marked as such; their readings are unverified. The archived Šašková page itself could not be read this time.</li>
+<li>Fonts: Assurbanipal (Neo-Assyrian), Esagil (Neo-Babylonian), Santakku and SantakkuM (Old Babylonian), Ullikummi A/B/C (Hittite), Bisitun and Persepolis (Old Persian) © Sylvie Vanséveren, published on the Hethitologie-Portal Mainz page <a class="lnk" href="https://www.hethport.uni-wuerzburg.de/cuneifont/" target="_blank" rel="noopener">Unicode Cuneiform</a> (cite as S. Vanséveren, hethiter.net/: Unicode Cuneiform, 2021-09-10). Terms: free for academic research, publications and websites; no modified redistribution, no commercial use; credit "Fonts created by Sylvie Vanséveren, available on the Hethitologie Portal Mainz". All of these are the published font files, converted to WOFF2 and nothing else. Esagil reserves a slot for every code point but draws 418 of them (Noto fills in the rest), and it keeps its variant forms in its own private-use code points (from U+100000); the page draws a variant from that slot, while the text you copy keeps the standard code point. Apart from the published files, 120 Neo-Assyrian variant forms and 117 signs the published fonts lack were assembled from per-glyph SVG exports of the same typefaces, outlines untouched; they sit in their own files (fonts/assembled), and “Include glyphs assembled from SVG exports” under Script &amp; period turns them all off, leaving the published fonts only. Noto Sans Cuneiform, Ugaritic and Old Persian are under the SIL Open Font License.</li>
+</ul>`;
+  const b=$('#expCorr'); if (b) b.onclick=()=>copy(JSON.stringify(OVR,null,1));
+}
+
+/* ------------------------------------------------------------------ boot */
+applyI18n(); renderVarChips(); renderKeypad(); setMode(MODE); renderTablet(); showDetail(null);
+if (location.hash==='#list') setView('list'); else if (location.hash==='#about') setView('about');
+</script>
+
+</body>
+</html>
