@@ -181,9 +181,9 @@ select.sm{border:1px solid var(--line);background:var(--bg);border-radius:8px;pa
 .card h2{font-family:var(--f-tr);font-size:26px;margin:0;line-height:1.1}
 .card .sub{color:var(--muted);font-size:13px;margin-top:3px}
 .paleo{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:14px}
-.pcell{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;position:relative}
+.pcell{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;position:relative;overflow:hidden}
 .pcell .per{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:center;line-height:1.2;font-weight:600}
-.pcell .big{font-size:54px;line-height:1.1;min-height:60px;display:flex;align-items:center}
+.pcell .big{font-size:54px;line-height:1.1;min-height:60px;display:flex;align-items:center;white-space:nowrap}
 .pcell svg.ov{width:100%;height:72px}
 .pcell .none{color:var(--muted);font-size:12px;height:60px;display:flex;align-items:center}
 .pcell .codes{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
@@ -1025,8 +1025,21 @@ function showDetailCand(c){ if (!c) return; showDetail(c.ix, c.fk || null) }
 let detailTimer=null;
 function showDetail(ix, focusFk){
   clearTimeout(detailTimer);
-  detailTimer=setTimeout(()=>{ $('#detail').innerHTML = ix==null ? '<p class="empty">'+esc(t('noSign'))+'</p>' : signCard(ix, focusFk); wireCard($('#detail')) }, 60);
+  detailTimer=setTimeout(()=>{ $('#detail').innerHTML = ix==null ? '<p class="empty">'+esc(t('noSign'))+'</p>' : signCard(ix, focusFk); wireCard($('#detail')); fitSoon($('#detail')) }, 60);
 }
+/* A wide sign (e.g. LUGAL in the Noto font) can be wider than its period cell: shrink its font size until it fits. */
+function fitBig(root){
+  root.querySelectorAll('.pcell .big').forEach(b=>{
+    b.style.fontSize='';
+    const cell=b.parentElement, cs=getComputedStyle(cell);
+    const avail=cell.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
+    const w=b.getBoundingClientRect().width;
+    if (avail>0 && w>avail) b.style.fontSize=Math.max(16,Math.floor(parseFloat(getComputedStyle(b).fontSize)*avail/w))+'px';
+  });
+}
+function fitSoon(root){ requestAnimationFrame(()=>{ fitBig(root); if (document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitBig(root)) }) }
+let fitTimer=null;
+window.addEventListener('resize',()=>{ clearTimeout(fitTimer); fitTimer=setTimeout(()=>fitBig($('#detail')),120) });
 function signCard(ix, focusFk){
   const e=E[ix], chars=[...e.c], single=chars.length===1;
   const script = e.k==='op'?'op':e.k==='ug'?'ug':'cun';
