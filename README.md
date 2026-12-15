@@ -1,5 +1,7 @@
 # Ṭupšarru — cuneiform IME
 
+![Ṭupšarru: LUGAL GAL on a tablet, and LUGAL in six period fonts](cuneiform-input-card.png)
+
 Type cuneiform **by reading** (`lugal`, `du3`, `{d}en.lil2`, `KAxME`), **by wedge count**
 (1 横 horizontal · 2 竖 vertical · 3 撇 oblique / · 4 捺 oblique \ · 5 折 Winkelhaken · 6 any)
 or **by drawing** the wedges on a pad, and **convert** a whole transliterated text into cuneiform line by line,
