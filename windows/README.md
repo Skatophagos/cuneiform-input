@@ -1,5 +1,9 @@
 # Ṭupšarru for Windows
 
+*This folder is the Windows program only. The web app is the rest of this repository: see the
+[main README](../README.md) or use it online at
+[koprophagos.neocities.org/cuneiform-input](https://koprophagos.neocities.org/cuneiform-input).*
+
 Type cuneiform in any Windows program, in Word as well as in Notepad or a browser. A small panel shows the
 candidates; the sign you choose is typed, as standard Unicode, into the program in front. Three ways of typing,
 chosen in the panel:

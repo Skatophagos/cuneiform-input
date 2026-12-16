@@ -9,16 +9,26 @@ in period-specific fonts: Unicode reference (Noto), Old Babylonian (Santakku / S
 Hittite (Ullikummi A, B, C), Neo-Assyrian (Assurbanipal + variants), Neo-Babylonian (Esagil + variants),
 plus Old Persian and Ugaritic. The interface is in English and Chinese.
 
-Open `index.html` in a browser, or serve the folder with GitHub Pages. No build step.
-To hand the tool to someone as a single file that works offline, run
+## Two versions
+This repository holds two programs that share one sign database.
+
+| | **Web app** | **Windows program** |
+|---|---|---|
+| Files | everything in this repository **outside** `windows/` | the [`windows/`](windows/) folder only |
+| Use it | online at [koprophagos.neocities.org/cuneiform-input](https://koprophagos.neocities.org/cuneiform-input), or open `index.html` in a browser | install [Tupsarru-Setup-1.0.exe](https://github.com/Skatophagos/cuneiform-input/raw/main/windows/download/Tupsarru-Setup-1.0.exe) (64-bit Windows 10 and 11) |
+| What it does | look up signs, copy them, convert a whole transliteration | type signs straight into Word or any other Windows program, through a small floating panel |
+| Input | reading, wedge count, drawing | reading, wedge count, drawing |
+| Scripts | all period fonts with their variants, Old Persian, Ugaritic | five scripts (Noto, Old Babylonian, Hittite, Neo-Assyrian, Neo-Babylonian), no variants |
+| Read more | the rest of this page | [`windows/README.md`](windows/README.md) |
+
+The web app never loads anything from `windows/`. The Windows program's sign tables are generated from the web app's
+data, so when that data changes the Windows program is rebuilt from it.
+
+The rest of this page is about the web app. It needs no build step: open `index.html` in a browser, or serve the
+folder with GitHub Pages. To hand it to someone as a single file that works offline, run
 `python3 tools/singlefile.py . Tupsarru.html`: it embeds the database and the fonts.
 
-**Windows program:** `windows/` holds Ṭupšarru for Windows, which types the same signs, by reading, wedge count or
-drawing, into any Windows program (Word, Notepad, a browser) through a small floating panel. Installer:
-[Tupsarru-Setup-1.0.exe](https://github.com/Skatophagos/cuneiform-input/raw/main/windows/download/Tupsarru-Setup-1.0.exe);
-details in [`windows/README.md`](windows/README.md).
-
-## Files
+## Files (web app)
 | path | what |
 |---|---|
 | `index.html` | the whole app (HTML/CSS/JS) |
