@@ -13,6 +13,11 @@ Open `index.html` in a browser, or serve the folder with GitHub Pages. No build 
 To hand the tool to someone as a single file that works offline, run
 `python3 tools/singlefile.py . Tupsarru.html`: it embeds the database and the fonts.
 
+**Windows program:** `windows/` holds Ṭupšarru for Windows, which types the same signs, by reading, wedge count or
+drawing, into any Windows program (Word, Notepad, a browser) through a small floating panel. Installer:
+[Tupsarru-Setup-1.0.exe](https://github.com/Skatophagos/cuneiform-input/raw/main/windows/download/Tupsarru-Setup-1.0.exe);
+details in [`windows/README.md`](windows/README.md).
+
 ## Files
 | path | what |
 |---|---|
